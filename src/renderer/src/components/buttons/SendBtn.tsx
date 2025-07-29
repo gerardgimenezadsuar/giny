@@ -1,4 +1,4 @@
-import { ArrowForwardOutlined, TipsAndUpdatesOutlined } from "@mui/icons-material"
+import { ArrowForwardOutlined } from "@mui/icons-material"
 
 
 export const SendBtn = () => {

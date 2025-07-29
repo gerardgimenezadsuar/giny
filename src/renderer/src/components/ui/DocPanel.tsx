@@ -1,25 +1,50 @@
+import { CloseOutlined } from "@mui/icons-material";
+import { CopyBtn } from "../buttons/CopyBtn";
+import { CloseBtn } from "../buttons/CloseBtn";
+import { MenuBtn } from "../buttons/MenuBtn";
+
 interface DocPanelProps {
     onClose: () => void;
 }
 
 export const DocPanel = ({ onClose }: DocPanelProps) => {
     return (
-        <div className="w-1/3 bg-white border-l border-gray-200 flex flex-col">
-            <div className="p-4 border-b border-gray-200">
+        <div className="w-1/3 border-l border-gray-200 flex flex-col bg-white">
+            <div className="p-3 flex-shrink-0">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold text-gray-800">Document</h2>
-                    <button
-                        onClick={onClose}
-                        className="text-gray-500 hover:text-gray-700"
-                    >
-                        ✕
-                    </button>
+                    <MenuBtn />
+                    <div className="flex items-center gap-2">
+                        <CopyBtn />
+                        <CloseBtn onClick={onClose} />
+                    </div>
                 </div>
             </div>
 
-            <div className="flex-1 p-4 overflow-y-auto">
-                <div className="text-gray-500 text-center py-8">
-                    <p>Aquí es mostrarà el contingut del document</p>
+            <div className="flex-1 overflow-hidden flex flex-col pb-8">
+                {/* document information header */}
+                <div className="px-6 pt-2 pb-4 flex-shrink-0">
+                    <span className="text-md font-semibold text-blue-600 mb-3 leading-tight line-clamp-2">
+                        Títol de la secció seleccionada del document.
+                    </span>
+                    
+                    <div className="flex items-center gap-6 text-sm text-gray-600">
+                        <span className="text-xs">21 de juliol del 2024</span>
+                    </div>
+                </div>
+
+                {/* embedded document content */}
+                <div className="flex-1 overflow-y-auto text-sm px-8">
+                    <div className="leading-relaxed text-justify">
+                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium, magni! Temporibus nesciunt reprehenderit necessitatibus et quis sapiente adipisci ab nostrum quae eveniet. Repellat, similique assumenda? In aspernatur quae porro libero!</p>
+                        <br />
+                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium, magni! Temporibus nesciunt reprehenderit necessitatibus et quis sapiente adipisci ab nostrum quae eveniet. Repellat, similique assumenda? In aspernatur quae porro libero!</p>
+                        <br />
+                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium, magni! Temporibus nesciunt reprehenderit necessitatibus et quis sapiente adipisci ab nostrum quae eveniet. Repellat, similique assumenda? In aspernatur quae porro libero!</p>
+                        <br />
+                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium, magni! Temporibus nesciunt reprehenderit necessitatibus et quis sapiente adipisci ab nostrum quae eveniet. Repellat, similique assumenda? In aspernatur quae porro libero!</p>
+                        <br />
+                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusantium, magni! Temporibus nesciunt reprehenderit necessitatibus et quis sapiente adipisci ab nostrum quae eveniet. Repellat, similique assumenda? In aspernatur quae porro libero!</p>
+                    </div>
                 </div>
             </div>
         </div>
