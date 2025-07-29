@@ -1,20 +1,32 @@
-
+import { BlurOnOutlined, ModelTraining } from "@mui/icons-material"
+import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
+import { SendBtn } from "../buttons/SendBtn"
 
 export const InputChat = () => {
     return (
-        <div className="bg-white border-t border-gray-200 p-4">
-            <div className="max-w-4xl mx-auto">
-                <div className="flex items-center space-x-4">
-                    <div className="flex-1">
-                        <input
-                            type="text"
-                            placeholder="Escriu la teva pregunta..."
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        />
+        <div className="p-6">
+            <div className="max-w-3xl mx-auto relative">
+                <textarea
+                    placeholder="Escriu la teva pregunta..."
+                    className="w-full px-6 py-4 text-sm border border-gray-300 rounded-2xl 
+                        shadow-sm placeholder-gray-500 resize-none focus:outline-none"
+                    rows={3}
+                />
+                
+                {/* bottom area */}
+                <div className="absolute left-4 bottom-4 flex items-center space-x-4">
+                    <div className="bg-gray-100 px-3 py-1 rounded-full">
+                        <div className="flex items-center space-x-2">
+                            <BlurOnOutlined className="text-gray-500"/>
+                            <span className="text-xs text-gray-600">Model Name</span>
+                        </div>
                     </div>
-                    <button className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
-                        Enviar
-                    </button>
+                </div>
+                
+                {/* right icons */}
+                <div className="absolute right-6 top-4 flex items-center space-x-3">
+                    <SuggestionsBtn />
+                    <SendBtn />
                 </div>
             </div>
         </div>
