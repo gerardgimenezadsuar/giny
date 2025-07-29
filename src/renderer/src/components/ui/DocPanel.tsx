@@ -1,7 +1,7 @@
 import { CloseOutlined } from "@mui/icons-material";
 import { CopyBtn } from "../buttons/CopyBtn";
 import { CloseBtn } from "../buttons/CloseBtn";
-import { MenuBtn } from "../buttons/MenuBtn";
+import { FileBtn } from "../buttons/FileBtn";
 
 interface DocPanelProps {
     onClose: () => void;
@@ -12,7 +12,7 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
         <div className="w-1/3 border-l border-gray-200 flex flex-col bg-white">
             <div className="p-3 flex-shrink-0">
                 <div className="flex items-center justify-between">
-                    <MenuBtn />
+                    <FileBtn />
                     <div className="flex items-center gap-2">
                         <CopyBtn />
                         <CloseBtn onClick={onClose} />
