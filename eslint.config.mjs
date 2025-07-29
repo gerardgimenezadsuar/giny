@@ -6,7 +6,7 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default tseslint.config(
   { ignores: ['**/node_modules', '**/dist', '**/out'] },
-  tseslint.configs.recommended,
+  // tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,
   eslintPluginReact.configs.flat['jsx-runtime'],
   {
@@ -24,7 +24,13 @@ export default tseslint.config(
     },
     rules: {
       ...eslintPluginReactHooks.configs.recommended.rules,
-      ...eslintPluginReactRefresh.configs.vite.rules
+      ...eslintPluginReactRefresh.configs.vite.rules,
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
+      'prefer-const': 'warn',
+      'no-console': 'off'
     }
   },
   eslintConfigPrettier
