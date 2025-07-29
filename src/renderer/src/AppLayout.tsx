@@ -10,7 +10,7 @@ export const RootLayout = ({children}: {children: React.ReactNode}) => {
     }
 
     return (
-        <div className="flex h-screen bg-gray-100">
+        <div className="flex h-screen">
             <Sidebar isOpen={sidebarOpen} onToggle={toggleSidebar} />
             <main className="flex-1 overflow-auto">
                 {children}
