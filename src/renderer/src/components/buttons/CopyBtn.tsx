@@ -1,4 +1,4 @@
-import { ArrowForwardOutlined, ContentCopyOutlined, CopyAllOutlined, TipsAndUpdatesOutlined } from "@mui/icons-material"
+import { ContentCopyOutlined } from "@mui/icons-material"
 
 
 export const CopyBtn = () => {

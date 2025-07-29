@@ -9,9 +9,9 @@ export const InputSearch = () => {
                 <input
                     type="text"
                     placeholder="Buscar..."
-                    className={`w-full pl-10 pr-3 py-2 text-sm bg-gray-50 border 
-                        border-gray-200 rounded-md focus:outline-none focus:ring-2 
-                        focus:ring-blue-700 focus:border-transparent transition-all duration-100
+                    className={`w-full pl-10 pr-3 py-2 text-sm bg-white border
+                        border-gray-300 rounded-md focus:outline-none focus:ring-1 
+                        focus:ring-gray-400 focus:border-gray-400 transition-all duration-100
                     `}
                 />
             </div>

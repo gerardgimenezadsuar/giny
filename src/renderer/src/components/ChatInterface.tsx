@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { HeaderChat, ConversationArea, InputChat, DocPanel } from "@/components/ui"
+import { ChatHeader, ConversationArea, InputChat, DocPanel, InfoHeader } from "@/components/ui"
 
 export const ChatInterface = () => {
 
@@ -13,7 +13,8 @@ export const ChatInterface = () => {
     return (
         <div className="flex h-full bg-gray-50">
             <div className={`flex flex-col ${documentPanelOpen ? 'w-2/3' : 'w-full'} transition-all duration-300`}>
-                <HeaderChat 
+                <InfoHeader />
+                <ChatHeader 
                     chatName={chatName}
                     documentPanelOpen={documentPanelOpen}
                     onToggleDocumentPanel={toggleDocumentPanel}

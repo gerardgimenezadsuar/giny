@@ -5,9 +5,9 @@ interface HeaderChatProps {
     onToggleDocumentPanel: () => void;
 }
 
-export const HeaderChat = ({ chatName, documentPanelOpen, onToggleDocumentPanel }: HeaderChatProps) => {
+export const ChatHeader = ({ chatName, documentPanelOpen, onToggleDocumentPanel }: HeaderChatProps) => {
     return (
-        <div className="px-6 py-4 border-b border-gray-100">
+        <div className="px-6 border-b border-gray-100">
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                     <h1 className="text-md font-medium text-gray-900">{chatName}</h1>
