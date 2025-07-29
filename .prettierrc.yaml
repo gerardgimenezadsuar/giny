@@ -1,4 +1,9 @@
-singleQuote: true
-semi: false
-printWidth: 100
-trailingComma: none
+singleQuote: false
+semi: true
+printWidth: 120
+trailingComma: es5
+tabWidth: 2
+useTabs: false
+bracketSpacing: true
+arrowParens: avoid
+endOfLine: lf

@@ -1,0 +1,34 @@
+import { BlurOnOutlined, ModelTraining } from "@mui/icons-material"
+import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
+import { SendBtn } from "../buttons/SendBtn"
+
+export const InputChat = () => {
+    return (
+        <div className="p-6">
+            <div className="max-w-3xl mx-auto relative">
+                <textarea
+                    placeholder="Escriu la teva pregunta..."
+                    className="w-full px-6 py-4 text-sm border border-gray-300 rounded-2xl 
+                        shadow-sm placeholder-gray-500 resize-none focus:outline-none"
+                    rows={3}
+                />
+                
+                {/* bottom area */}
+                <div className="absolute left-4 bottom-4 flex items-center space-x-4">
+                    <div className="bg-gray-100 px-3 py-1 rounded-full">
+                        <div className="flex items-center space-x-2">
+                            <BlurOnOutlined className="text-gray-500"/>
+                            <span className="text-xs text-gray-600">Model Name</span>
+                        </div>
+                    </div>
+                </div>
+                
+                {/* right icons */}
+                <div className="absolute right-6 top-4 flex items-center space-x-3">
+                    <SuggestionsBtn />
+                    <SendBtn />
+                </div>
+            </div>
+        </div>
+    )
+}
