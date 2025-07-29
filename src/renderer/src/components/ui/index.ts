@@ -1,0 +1,6 @@
+export * from './ConversationArea'
+export * from './DocPanel'
+export * from './HeaderChat'
+export * from './InputChat'
+export * from './InputSearc'
+export * from './Sidebar' 
