@@ -1,0 +1,2 @@
+
+export const REFRESH_CPU_INTERVAL = 5000

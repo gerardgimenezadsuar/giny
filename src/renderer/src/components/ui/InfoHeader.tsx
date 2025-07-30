@@ -1,29 +1,36 @@
-import { Memory, Speed, Storage } from "@mui/icons-material"
+import { Memory, Speed } from "@mui/icons-material"
 import { ConfigBtn } from "../buttons/ConfigBtn"
+import { useCpuUsage } from "../../hooks/useCpuUsage"
+import { getCpuColor } from "../../func"
+import { useState, useEffect } from "react"
+import { RamInfo } from "@shared/types"
+
 
 export const InfoHeader = () => {
 
+    const { cpuUsage, loading, error } = useCpuUsage()
+    const [ramInfo, setRamInfo] = useState<RamInfo | null>(null)
+
+    // Get RAM info when the component is mounted
+    useEffect(() => {
+        window.system.getRam().then(data => {setRamInfo(data)})
+    }, [])
+
     const systemInfo = {
         ram: {
-            used: "2.4 GB",
-            total: "8.0 GB",
-            percentage: 30
+            used: ramInfo ? `${ramInfo.used} GB` : "0 GB",
+            total: ramInfo ? `${ramInfo.total} GB` : "0 GB",
+            percentage: ramInfo && ramInfo.total > 0 ? Math.round((ramInfo.used / ramInfo.total) * 100) : 0
         },
         cpu: {
-            usage: "45%",
+            usage: loading ? "..." : error ? "Error" : `${cpuUsage?.usagePercentage || 0}%`,
             temperature: "65°C"
-        },
-        storage: {
-            used: "156 GB",
-            total: "512 GB",
-            percentage: 30
         }
     }
 
     return (
         <div className="p-3 bg-gray-50 border-b border-gray-100">
             <div className="flex items-center justify-between text-xs">
-                {/* Información del sistema centrada */}
                 <div className="flex-1 flex justify-center">
                     <div className="flex items-center space-x-4 md:space-x-6">
                         {/* RAM Usage */}
@@ -40,23 +47,13 @@ export const InfoHeader = () => {
                         <div className="flex items-center space-x-1 md:space-x-2">
                             <Speed className="w-3 h-3 md:w-4 md:h-4 text-gray-500" fontSize="small" />
                             <span className="text-gray-600 hidden sm:inline">CPU:</span>
-                            <span className="font-medium text-green-600">{systemInfo.cpu.usage}</span>
-                            <span className="text-gray-400 hidden md:inline">({systemInfo.cpu.temperature})</span>
-                        </div>
-
-                        {/* Storage */}
-                        <div className="flex items-center space-x-1 md:space-x-2">
-                            <Storage className="w-3 h-3 md:w-4 md:h-4 text-gray-500" fontSize="small" />
-                            <span className="text-gray-600 hidden lg:inline">Almacenamiento:</span>
-                            <span className="font-medium text-gray-600">
-                                {systemInfo.storage.used}/{systemInfo.storage.total}
+                            <span className={`font-medium ${getCpuColor(cpuUsage?.usagePercentage || 0)}`}>
+                                {systemInfo.cpu.usage}
                             </span>
-                            <span className="text-gray-400 hidden md:inline">({systemInfo.storage.percentage}%)</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Botón de configuración */}
                 <div className="flex-shrink-0 ml-2">
                     <ConfigBtn/>
                 </div>

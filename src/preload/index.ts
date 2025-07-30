@@ -1,4 +1,4 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 
 if (!process.contextIsolated) {
   throw new Error('Context isolation is not enabled')
@@ -7,6 +7,10 @@ if (!process.contextIsolated) {
 try {
   contextBridge.exposeInMainWorld('context', {
     // TODO: add functions to expose to the renderer process
+  })
+  contextBridge.exposeInMainWorld('system', {
+    getUsage: () => ipcRenderer.invoke('getCpuUsage'),
+    getRam: () => ipcRenderer.invoke('getRamInfo'),
   })
 } catch (error) {
   console.error(error)
