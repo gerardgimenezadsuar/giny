@@ -1,7 +1,10 @@
 import { Memory, Speed, Storage } from "@mui/icons-material"
 import { ConfigBtn } from "../buttons/ConfigBtn"
+import { useCpuUsage } from "../../hooks/useCpuUsage"
+import { getCpuColor } from "../../func"
 
 export const InfoHeader = () => {
+    const { cpuUsage, loading, error } = useCpuUsage()
 
     const systemInfo = {
         ram: {
@@ -10,7 +13,7 @@ export const InfoHeader = () => {
             percentage: 30
         },
         cpu: {
-            usage: "45%",
+            usage: loading ? "..." : error ? "Error" : `${cpuUsage?.usagePercentage || 0}%`,
             temperature: "65°C"
         },
         storage: {
@@ -40,7 +43,9 @@ export const InfoHeader = () => {
                         <div className="flex items-center space-x-1 md:space-x-2">
                             <Speed className="w-3 h-3 md:w-4 md:h-4 text-gray-500" fontSize="small" />
                             <span className="text-gray-600 hidden sm:inline">CPU:</span>
-                            <span className="font-medium text-green-600">{systemInfo.cpu.usage}</span>
+                            <span className={`font-medium ${getCpuColor(cpuUsage?.usagePercentage || 0)}`}>
+                                {systemInfo.cpu.usage}
+                            </span>
                             <span className="text-gray-400 hidden md:inline">({systemInfo.cpu.temperature})</span>
                         </div>
 
