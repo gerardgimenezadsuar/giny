@@ -1,8 +1,9 @@
-import { CpuUsage } from '@shared/types'
 import { useState, useEffect } from 'react'
+import { REFRESH_CPU_INTERVAL } from '@shared/constants'
+import { CpuUsage } from '@shared/types'
 
 
-export const useCpuUsage = (refreshInterval = 5000) => {
+export const useCpuUsage = () => {
 
   const [cpuUsage, setCpuUsage] = useState<CpuUsage | null>(null)
   const [loading, setLoading] = useState(true)
@@ -11,7 +12,7 @@ export const useCpuUsage = (refreshInterval = 5000) => {
   const fetchCpuUsage = async () => {
       try {
           setError(null)
-          const usage = await window.cpu.getUsage()
+          const usage = await window.system.getUsage()
           setCpuUsage(usage)
       } catch (err) {
           setError(err instanceof Error ? err.message : 'Error getting CPU usage')
@@ -22,9 +23,9 @@ export const useCpuUsage = (refreshInterval = 5000) => {
 
   useEffect(() => {
     fetchCpuUsage()
-    const interval = setInterval(fetchCpuUsage, refreshInterval)
+    const interval = setInterval(fetchCpuUsage, REFRESH_CPU_INTERVAL)
     return () => clearInterval(interval)
-  }, [refreshInterval])
+  }, [REFRESH_CPU_INTERVAL])
 
   return {
     cpuUsage,

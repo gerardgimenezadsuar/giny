@@ -8,8 +8,9 @@ try {
   contextBridge.exposeInMainWorld('context', {
     // TODO: add functions to expose to the renderer process
   })
-  contextBridge.exposeInMainWorld('cpu', {
-    getUsage: () => ipcRenderer.invoke('getCpuUsage')
+  contextBridge.exposeInMainWorld('system', {
+    getUsage: () => ipcRenderer.invoke('getCpuUsage'),
+    getRam: () => ipcRenderer.invoke('getRamInfo'),
   })
 } catch (error) {
   console.error(error)

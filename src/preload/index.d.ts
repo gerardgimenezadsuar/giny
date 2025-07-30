@@ -1,12 +1,13 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import { CpuUsage } from '@shared/types'
+import { CpuUsage, RamInfo } from '@shared/types'
 
 declare global {
   interface Window {
     electron: ElectronAPI
     api: unknown
-    cpu: {
+    system: {
       getUsage: () => Promise<CpuUsage>
+      getRam: () => Promise<RamInfo>
     }
   }
 }
