@@ -8,7 +8,7 @@ import { RamInfo } from "@shared/types"
 
 export const InfoHeader = () => {
 
-    const { cpuUsage, loading, error } = useCpuUsage()
+    const { cpuUsage } = useCpuUsage()
     const [ramInfo, setRamInfo] = useState<RamInfo | null>(null)
 
     // Get RAM info when the component is mounted
@@ -16,17 +16,7 @@ export const InfoHeader = () => {
         window.system.getRam().then(data => {setRamInfo(data)})
     }, [])
 
-    const systemInfo = {
-        ram: {
-            used: ramInfo ? `${ramInfo.used} GB` : "0 GB",
-            total: ramInfo ? `${ramInfo.total} GB` : "0 GB",
-            percentage: ramInfo && ramInfo.total > 0 ? Math.round((ramInfo.used / ramInfo.total) * 100) : 0
-        },
-        cpu: {
-            usage: loading ? "..." : error ? "Error" : `${cpuUsage?.usagePercentage || 0}%`,
-            temperature: "65°C"
-        }
-    }
+    const ramPercentage = ramInfo && ramInfo.total > 0 ? Math.round((ramInfo.used / ramInfo.total) * 100) : 0
 
     return (
         <div className="p-3 bg-gray-50 border-b border-gray-100">
@@ -38,9 +28,9 @@ export const InfoHeader = () => {
                             <Memory className="w-3 h-3 md:w-4 md:h-4 text-gray-500" />
                             <span className="text-gray-600 hidden sm:inline">RAM:</span>
                             <span className="font-medium text-gray-600">
-                                {systemInfo.ram.used}/{systemInfo.ram.total}
+                                {ramInfo?.used}/{ramInfo?.total}
                             </span>
-                            <span className="text-gray-400 hidden md:inline">({systemInfo.ram.percentage}%)</span>
+                            <span className="text-gray-400 hidden md:inline">({ramPercentage}%)</span>
                         </div>
 
                         {/* CPU Usage */}
@@ -48,7 +38,7 @@ export const InfoHeader = () => {
                             <Speed className="w-3 h-3 md:w-4 md:h-4 text-gray-500" fontSize="small" />
                             <span className="text-gray-600 hidden sm:inline">CPU:</span>
                             <span className={`font-medium ${getCpuColor(cpuUsage?.usagePercentage || 0)}`}>
-                                {systemInfo.cpu.usage}
+                                {cpuUsage?.usagePercentage || 0}%
                             </span>
                         </div>
                     </div>
