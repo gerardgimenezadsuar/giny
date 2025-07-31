@@ -19,10 +19,13 @@ export default defineConfig({
     assetsInclude: 'src/renderer/assets/**',
     resolve: {
       alias: {
-        // TODO: Add future alias
+        '@': resolve('src/renderer/src'),
         '@renderer': resolve('src/renderer/src'),
         '@shared': resolve('src/shared'),
-        '@/components': resolve('src/renderer/src/components')
+        '@/components': resolve('src/renderer/src/components'),
+        '@/screens': resolve('src/renderer/src/screens'),
+        '@/stores': resolve('src/renderer/src/stores'),
+        '@/config': resolve('src/renderer/src/config')
       }
     },
     plugins: [react()]

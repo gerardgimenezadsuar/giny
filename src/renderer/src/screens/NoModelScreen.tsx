@@ -1,5 +1,5 @@
 import { useAtom } from 'jotai'
-import { checkModelsAtom } from '../stores/models'
+import { checkModelsAtom } from '@/stores/models'
 
 export const NoModelScreen = () => {
     

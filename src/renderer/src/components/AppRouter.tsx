@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
-import { LoadingScreen } from '../screens/LoadingScreen'
-import { NoModelScreen } from '@renderer/screens/NoModelScreen'
-import { MainScreen } from '@renderer/screens/MainScreen'
-import { currentScreenAtom } from '@renderer/stores/app'
-import { checkModelsAtom } from '@renderer/stores/models'
+import { LoadingScreen } from '@/screens/LoadingScreen'
+import { NoModelScreen } from '@/screens/NoModelScreen'
+import { MainScreen } from '@/screens/MainScreen'
+import { currentScreenAtom } from '@/stores/app'
+import { checkModelsAtom } from '@/stores/models'
 
 const screenComponents = {
     loading: LoadingScreen,
