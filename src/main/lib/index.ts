@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo } from '@shared/types'
+import { CpuUsage, RamInfo, Model } from '@shared/types'
 import os from 'os'
 import osUtils from 'node-os-utils'
 import fs from 'fs'
@@ -46,5 +46,45 @@ export const checkModels = async (): Promise<boolean> => {
     } catch (error) {
         console.error('Error checking models:', error)
         return false
+    }
+}
+
+export const getAvailableModels = async (): Promise<Model[]> => {
+    try {
+        let modelsPath: string
+        if (is.dev) {
+            modelsPath = path.join(process.cwd(), 'models')
+        } else { // production
+            const userDataPath = app.getPath('userData')
+            modelsPath = path.join(userDataPath, 'models')
+        }
+
+        if (!fs.existsSync(modelsPath)) {
+            console.error(`Models directory not found: ${modelsPath}`)
+            return []
+        }
+
+        const files = fs.readdirSync(modelsPath)
+        const modelFiles = files.filter(file => file.endsWith('.gguf'))
+        
+        const models: Model[] = modelFiles.map(file => {
+            const filePath = path.join(modelsPath, file)
+            const stats = fs.statSync(filePath)
+            const sizeInGB = stats.size / (1024 * 1024 * 1024)
+            
+            const name = file.replace('.gguf', '').replace(/[-_]/g, ' ')
+            
+            return {
+                id: file.replace('.gguf', ''),
+                name: name.charAt(0).toUpperCase() + name.slice(1),
+                path: filePath,
+                size: Math.round(sizeInGB * 100) / 100
+            }
+        })
+
+        return models
+    } catch (error) {
+        console.error('Error getting available models:', error)
+        return []
     }
 }

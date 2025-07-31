@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getCpuUsage, getRamInfo, checkModels } from './lib'
+import { getCpuUsage, getRamInfo, checkModels, getAvailableModels as getModels } from './lib'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -55,6 +55,7 @@ app.whenReady().then(() => {
   
   // App event handlers
   ipcMain.handle('checkModels', () => checkModels())
+  ipcMain.handle('getModels', () => getModels())
 
   createWindow()
 

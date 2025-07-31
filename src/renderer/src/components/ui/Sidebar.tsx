@@ -1,5 +1,7 @@
+import { useState, useRef } from "react"
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
 import { InputSearch } from "./InputSearc"
+import { ModelSelector } from "../modals/ModelSelector"
 
 interface SidebarProps {
     isOpen: boolean
@@ -7,6 +9,9 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
+    const [modalOpen, setModalOpen] = useState(false)
+    const [selectedModel, setSelectedModel] = useState<any>(null)
+    const buttonRef = useRef<HTMLButtonElement>(null)
 
     const chats = [
         "Conversa sobre React",
@@ -53,15 +58,25 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 {isOpen ? (
                     // TODO: Extreure com a component reutilitzabe de forma més eficient
                     <div className="bg-gray-100 px-3 py-1 rounded-full border border-gray-500 cursor-pointer hover:bg-gray-200 transition-colors">
-                        <button className="flex items-center space-x-2">
-                            <BlurOnOutlined className="text-gray-500 w-4 h-4"/>
-                            <span className="text-xs text-gray-600">Seleccionar model</span>
-                            <KeyboardArrowDown className="text-gray-500 w-3 h-3"/>
+                        <button 
+                            ref={buttonRef}
+                            className="flex items-center space-x-2 w-full"
+                            onClick={() => setModalOpen(true)}
+                        >
+                            <BlurOnOutlined className="text-gray-500 w-4 h-4 flex-shrink-0"/>
+                            <span className="text-xs text-gray-600 truncate flex-1">
+                                {selectedModel ? selectedModel.name : "Seleccionar model"}
+                            </span>
+                            <KeyboardArrowDown className="text-gray-500 w-3 h-3 flex-shrink-0"/>
                         </button>
                     </div>
                 ) : (
                     <div className="flex justify-center">
-                        <button className="p-1 hover:bg-gray-200 rounded-xl transition-colors">
+                        <button 
+                            ref={buttonRef}
+                            className="p-1 hover:bg-gray-200 rounded-xl transition-colors"
+                            onClick={() => setModalOpen(true)}
+                        >
                             <BlurOnOutlined className="text-gray-500 w-5 h-5"/>
                         </button>
                     </div>
@@ -89,6 +104,14 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </div>
                 </>
             )}
+            
+            <ModelSelector
+                isOpen={modalOpen}
+                onClose={() => setModalOpen(false)}
+                onModelSelect={setSelectedModel}
+                selectedModel={selectedModel}
+                anchorElement={buttonRef.current}
+            />
         </aside>
     )
 }

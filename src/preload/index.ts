@@ -14,6 +14,7 @@ try {
   })
   contextBridge.exposeInMainWorld('models', {
     checkModels: () => ipcRenderer.invoke('checkModels'),
+    getModels: () => ipcRenderer.invoke('getModels'),
   })
 } catch (error) {
   console.error(error)

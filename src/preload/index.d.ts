@@ -1,5 +1,5 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import { CpuUsage, RamInfo } from '@shared/types'
+import { CpuUsage, RamInfo, Model } from '@shared/types'
 
 declare global {
   interface Window {
@@ -11,6 +11,7 @@ declare global {
     }
     models: {
       checkModels: () => Promise<boolean>
+      getModels: () => Promise<Model[]>
     }
   }
 }
