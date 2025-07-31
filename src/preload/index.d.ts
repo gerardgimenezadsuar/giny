@@ -9,5 +9,8 @@ declare global {
       getUsage: () => Promise<CpuUsage>
       getRam: () => Promise<RamInfo>
     }
+    models: {
+      checkModels: () => Promise<boolean>
+    }
   }
 }

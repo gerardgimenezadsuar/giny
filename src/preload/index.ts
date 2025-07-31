@@ -12,6 +12,9 @@ try {
     getUsage: () => ipcRenderer.invoke('getCpuUsage'),
     getRam: () => ipcRenderer.invoke('getRamInfo'),
   })
+  contextBridge.exposeInMainWorld('models', {
+    checkModels: () => ipcRenderer.invoke('checkModels'),
+  })
 } catch (error) {
   console.error(error)
 }

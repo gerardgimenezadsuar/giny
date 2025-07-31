@@ -1,12 +1,7 @@
-import { RootLayout } from "./AppLayout"
-import { ChatInterface } from "@/components"
+import { AppRouter } from "./components"
 
 function App(): React.JSX.Element {
-  return (
-    <RootLayout>
-      <ChatInterface />
-    </RootLayout>
-  )
+  return <AppRouter />
 }
 
 export default App

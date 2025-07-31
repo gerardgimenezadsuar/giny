@@ -31,6 +31,6 @@ export const useCpuUsage = () => {
     cpuUsage,
     loading,
     error,
-    refetch: fetchCpuUsage
+    fetchCpuUsage
   }
 } 
