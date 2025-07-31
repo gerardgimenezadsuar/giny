@@ -1,8 +1,13 @@
 import { BlurOnOutlined, ModelTraining } from "@mui/icons-material"
+import { useAtom } from 'jotai'
+import { selectedModelAtom } from '../../stores/models'
 import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
 
 export const InputChat = () => {
+    
+    const [selectedModel] = useAtom(selectedModelAtom)
+    
     return (
         <div className="p-6">
             <div className="max-w-3xl mx-auto relative">
@@ -18,7 +23,9 @@ export const InputChat = () => {
                     <div className="bg-gray-100 px-3 py-1 rounded-full">
                         <div className="flex items-center space-x-2">
                             <BlurOnOutlined className="text-gray-500"/>
-                            <span className="text-xs text-gray-600">Model Name</span>
+                            <span className="text-xs text-gray-600">
+                                {selectedModel ? selectedModel.name : "Model Name"}
+                            </span>
                         </div>
                     </div>
                 </div>

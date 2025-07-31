@@ -3,6 +3,7 @@ import { Model } from '@shared/types'
 
 export const hasModelsAtom = atom<boolean | null>(null)
 export const availableModelsAtom = atom<Model[]>([])
+export const selectedModelAtom = atom<Model | null>(null)
 
 export const checkModelsAtom = atom(
   null,

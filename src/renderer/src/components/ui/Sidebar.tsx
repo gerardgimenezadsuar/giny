@@ -1,5 +1,7 @@
 import { useState, useRef } from "react"
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
+import { useAtom } from 'jotai'
+import { selectedModelAtom } from '../../stores/models'
 import { InputSearch } from "./InputSearc"
 import { ModelSelector } from "../modals/ModelSelector"
 
@@ -9,8 +11,9 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
+    
     const [modalOpen, setModalOpen] = useState(false)
-    const [selectedModel, setSelectedModel] = useState<any>(null)
+    const [selectedModel, setSelectedModel] = useAtom(selectedModelAtom)
     const buttonRef = useRef<HTMLButtonElement>(null)
 
     const chats = [
@@ -109,7 +112,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
                 onModelSelect={setSelectedModel}
-                selectedModel={selectedModel}
+                selectedModel={selectedModel || undefined}
                 anchorElement={buttonRef.current}
             />
         </aside>
