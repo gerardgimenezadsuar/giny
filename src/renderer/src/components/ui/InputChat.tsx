@@ -5,7 +5,7 @@ import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
 
 export const InputChat = () => {
-    
+
     const [selectedModel] = useAtom(selectedModelAtom)
     
     return (
@@ -24,7 +24,7 @@ export const InputChat = () => {
                         <div className="flex items-center space-x-2">
                             <BlurOnOutlined className="text-gray-500"/>
                             <span className="text-xs text-gray-600">
-                                {selectedModel ? selectedModel.name : "Model Name"}
+                                {selectedModel ? selectedModel.name : "Cap model seleccionat"}
                             </span>
                         </div>
                     </div>
