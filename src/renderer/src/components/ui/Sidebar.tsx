@@ -1,7 +1,8 @@
 import { useState, useRef } from "react"
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
-import { useAtom } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 import { selectedModelAtom } from '../../stores/models'
+import { conversationsIndexAtom, currentConversationAtom, loadConversationAtom } from '../../stores/conversations'
 import { InputSearch } from "./InputSearc"
 import { ModelSelector } from "../modals/ModelSelector"
 
@@ -14,15 +15,10 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
     const [modalOpen, setModalOpen] = useState(false)
     const [selectedModel, setSelectedModel] = useAtom(selectedModelAtom)
+    const conversations = useAtomValue(conversationsIndexAtom)
+    const currentConversation = useAtomValue(currentConversationAtom)
+    const [, loadConversation] = useAtom(loadConversationAtom)
     const buttonRef = useRef<HTMLButtonElement>(null)
-
-    const chats = [
-        "Conversa sobre React",
-        "Preguntes sobre TypeScript",
-        "Duda sobre Tailwind CSS",
-        "Problema amb Next.js",
-        "Optimització de rendiment"
-    ]
 
     return (
         <aside className={`
@@ -93,16 +89,23 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <div className="pb-4">
-                        <div>
-                            {chats.map((chat, index) => (
-                                <div
-                                    key={index}
-                                    className="flex items-center space-x-2 px-4 py-2.5 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2"
-                                >
-                                    <span className="text-xs text-gray-700 truncate">{chat}</span>
-                                </div>
-                            ))}
-                        </div>
+                        {conversations.length === 0 ? (
+                            <div className="px-4 py-8 text-center">
+                                <p className="text-xs text-gray-500">No hi ha converses</p>
+                            </div>
+                        ) : (
+                            <div>
+                                {conversations.map((conversation) => (
+                                    <div
+                                        key={conversation.id}
+                                        onClick={() => loadConversation(conversation.id)}
+                                        className="flex items-center space-x-2 px-4 py-2.5 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2"
+                                    >
+                                        <span className="text-xs text-gray-700 truncate">{conversation.title}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
                 </>
