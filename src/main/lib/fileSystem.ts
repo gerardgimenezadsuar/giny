@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import { promises as fs } from 'fs'
 import { is } from '@electron-toolkit/utils'
+import { ConversationIndex } from '@shared/types'
 
 
 // Get the main paths for the app
@@ -33,6 +34,25 @@ export const initializeDirectories = async (): Promise<void> => {
         console.log('Directories initialized:', { chatsPath, modelsPath })
     } catch (error) {
         console.error('Error initializing directories:', error)
+        throw error
+    }
+}
+
+export const initializeConversationsIndex = async (): Promise<void> => {
+    try {
+        const indexPath = getConversationsIndexPath()
+        
+        if (!(await fileExists(indexPath))) {
+            const emptyIndex: ConversationIndex = {
+                conversations: [],
+                lastUpdated: new Date().toISOString()
+            }
+            
+            await writeJsonFile(indexPath, emptyIndex)
+            console.log('Conversations index initialized')
+        }
+    } catch (error) {
+        console.error('Error initializing conversations index:', error)
         throw error
     }
 }

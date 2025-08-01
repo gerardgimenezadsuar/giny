@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getCpuUsage, getRamInfo, checkModels, getAvailableModels } from './lib'
+import { getCpuUsage, getRamInfo, checkModels, getAvailableModels, initializeDirectories, initializeConversationsIndex } from './lib'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -38,13 +38,23 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
+
+  // initialize file system before creating window
+  try {
+    await initializeDirectories()
+    await initializeConversationsIndex()
+    console.log('File system initialized successfully')
+  } catch (error) {
+    console.error('Failed to initialize file system:', error)
+    // continue anyway, but log the error
+  }
 
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
