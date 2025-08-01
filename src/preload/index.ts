@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { Conversation, Message } from '@shared/types'
 
 if (!process.contextIsolated) {
   throw new Error('Context isolation is not enabled')
@@ -19,8 +20,9 @@ try {
   contextBridge.exposeInMainWorld('conversations', {
     create: (title: string, modelId: string) => ipcRenderer.invoke('createConversation', title, modelId),
     load: (id: string) => ipcRenderer.invoke('loadConversation', id),
-    save: (conversation: any) => ipcRenderer.invoke('saveConversation', conversation),
-    addMessage: (conversationId: string, message: any) => ipcRenderer.invoke('addMessageToConversation', conversationId, message),
+    save: (conversation: Conversation) => ipcRenderer.invoke('saveConversation', conversation),
+    addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => 
+      ipcRenderer.invoke('addMessageToConversation', conversationId, message),
     delete: (id: string) => ipcRenderer.invoke('deleteConversation', id),
     loadIndex: () => ipcRenderer.invoke('loadConversationsIndex'),
   })

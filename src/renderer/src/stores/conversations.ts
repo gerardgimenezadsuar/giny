@@ -1,0 +1,211 @@
+import { atom } from 'jotai'
+import { Conversation, ConversationSummary, Message } from '@shared/types'
+
+
+export const conversationsIndexAtom = atom<ConversationSummary[]>([])
+export const currentConversationAtom = atom<Conversation | null>(null)
+
+export const isLoadingConversationsAtom = atom<boolean>(false)
+export const isLoadingConversationAtom = atom<boolean>(false)
+export const isSavingConversationAtom = atom<boolean>(false)
+
+export const hasConversationsAtom = atom(
+    (get) => get(conversationsIndexAtom).length > 0
+)
+
+export const currentConversationIdAtom = atom(
+    (get) => get(currentConversationAtom)?.id || null
+)
+
+export const loadConversationsIndexAtom = atom(
+    null,
+    async (get, set) => {
+        try {
+            set(isLoadingConversationsAtom, true)
+            const conversations = await window.conversations.loadIndex()
+            set(conversationsIndexAtom, conversations)
+        } catch (error) {
+            console.error('Error loading conversations index:', error)
+            set(conversationsIndexAtom, [])
+        } finally {
+            set(isLoadingConversationsAtom, false)
+        }
+    }
+)
+
+export const createConversationAtom = atom(
+    null,
+    async (get, set, title: string, modelId: string) => {
+        try {
+            set(isSavingConversationAtom, true)
+            const newConversation = await window.conversations.create(title, modelId)
+            
+            // update conversations index
+            const currentIndex = get(conversationsIndexAtom)
+            const newSummary: ConversationSummary = {
+                id: newConversation.id,
+                title: newConversation.title,
+                lastMessage: '',
+                messageCount: 0,
+                modelId: newConversation.modelId,
+                createdAt: newConversation.createdAt,
+                updatedAt: newConversation.updatedAt
+            }
+        
+            set(conversationsIndexAtom, [newSummary, ...currentIndex])
+            set(currentConversationAtom, newConversation)
+            
+            return newConversation
+        } catch (error) {
+            console.error('Error creating conversation:', error)
+            throw error
+        } finally {
+            set(isSavingConversationAtom, false)
+        }
+    }
+)
+
+export const loadConversationAtom = atom(
+    null,
+    async (get, set, id: string) => {
+        try {
+            set(isLoadingConversationAtom, true)
+            const conversation = await window.conversations.load(id)
+        
+            if (conversation) {
+                set(currentConversationAtom, conversation)
+            }
+        
+            return conversation
+        } catch (error) {
+            console.error('Error loading conversation:', error)
+            return null
+        } finally {
+            set(isLoadingConversationAtom, false)
+        }
+    }
+)
+
+export const saveConversationAtom = atom(
+    null,
+    async (get, set, conversation: Conversation) => {
+        try {
+            set(isSavingConversationAtom, true)
+            const success = await window.conversations.save(conversation)
+        
+            if (success) {
+                // update current conversation
+                const current = get(currentConversationAtom)
+                if (current?.id === conversation.id) {
+                    set(currentConversationAtom, conversation)
+                }
+                // update conversations index
+                const currentIndex = get(conversationsIndexAtom)
+                const updatedIndex = currentIndex.map(summary => 
+                summary.id === conversation.id 
+                    ? {
+                        ...summary,
+                        title: conversation.title,
+                        lastMessage: conversation.messages.length > 0 
+                            ? conversation.messages[conversation.messages.length - 1].content 
+                            : '',
+                        messageCount: conversation.messages.length,
+                        updatedAt: conversation.updatedAt
+                    }
+                    : summary
+                )
+                set(conversationsIndexAtom, updatedIndex)
+            }
+
+            return success
+        } catch (error) {
+            console.error('Error saving conversation:', error)
+            return false
+        } finally {
+            set(isSavingConversationAtom, false)
+        }
+    }
+)
+
+export const addMessageToConversationAtom = atom(
+    null,
+    async (get, set, conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => {
+        try {
+            set(isSavingConversationAtom, true)
+            const updatedConversation = await window.conversations.addMessage(conversationId, message)
+        
+            if (updatedConversation) {
+                // update conversation
+                const current = get(currentConversationAtom)
+                if (current?.id === conversationId) {
+                    set(currentConversationAtom, updatedConversation)
+                }
+                // update conversations index
+                const currentIndex = get(conversationsIndexAtom)
+                const updatedIndex = currentIndex.map(summary => 
+                summary.id === conversationId 
+                    ? {
+                        ...summary,
+                        lastMessage: message.content,
+                        messageCount: updatedConversation.messages.length,
+                        updatedAt: updatedConversation.updatedAt
+                    }
+                    : summary
+                )
+                set(conversationsIndexAtom, updatedIndex)
+            }
+            return updatedConversation
+        } catch (error) {
+            console.error('Error adding message to conversation:', error)
+            return null
+        } finally {
+            set(isSavingConversationAtom, false)
+        }
+    }
+)
+
+export const deleteConversationAtom = atom(
+    null,
+    async (get, set, id: string) => {
+        try {
+            const success = await window.conversations.delete(id)
+
+            if (success) {
+                // remove from conversations index
+                const currentIndex = get(conversationsIndexAtom)
+                const updatedIndex = currentIndex.filter(summary => summary.id !== id)
+                set(conversationsIndexAtom, updatedIndex)
+                
+                // clear current conversation if deleted
+                const current = get(currentConversationAtom)
+                if (current?.id === id) {
+                    set(currentConversationAtom, null)
+                }
+            }
+            return success
+        } catch (error) {
+            console.error('Error deleting conversation:', error)
+            return false
+        }
+    }
+)
+
+// Utilities
+export const clearCurrentConversationAtom = atom(
+    null,
+    (get, set) => {
+        set(currentConversationAtom, null)
+    }
+)
+
+export const updateConversationTitleAtom = atom(
+    null,
+    async (get, set, id: string, newTitle: string) => {
+        const conversation = get(currentConversationAtom)
+        if (conversation?.id === id) {
+            const updatedConversation = { ...conversation, title: newTitle }
+            set(currentConversationAtom, updatedConversation)
+            await set(saveConversationAtom, updatedConversation)
+        }
+    }
+) 

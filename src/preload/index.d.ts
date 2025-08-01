@@ -16,6 +16,7 @@ export interface IElectronAPI {
     addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Promise<Conversation | null>
     delete: (id: string) => Promise<boolean>
     loadIndex: () => Promise<ConversationSummary[]>
+    test: () => Promise<{ success: boolean; message?: string; error?: string }>
   }
 }
 

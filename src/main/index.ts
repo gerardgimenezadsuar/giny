@@ -84,6 +84,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
     createConversation(title, modelId)
   )
+
   ipcMain.handle('loadConversation', (_, id: string) => loadConversation(id))
   ipcMain.handle('saveConversation', (_, conversation) => saveConversation(conversation))
   ipcMain.handle('addMessageToConversation', (_, conversationId: string, message) => 
