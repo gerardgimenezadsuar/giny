@@ -61,7 +61,7 @@ export const loadConversation = async (id: string): Promise<Conversation | null>
 }
 
 // Save a conversation (update existing)
-export const saveConversation = async (conversation: Conversation): Promise<void> => {
+export const saveConversation = async (conversation: Conversation): Promise<boolean> => {
     try {
         const conversationPath = getConversationPath(conversation.id)
         conversation.updatedAt = new Date().toISOString()
@@ -69,9 +69,10 @@ export const saveConversation = async (conversation: Conversation): Promise<void
         await writeJsonFile(conversationPath, conversation)
         await updateConversationInIndex(conversation)
         console.log('Conversation saved:', conversation.id)
+        return true
     } catch (error) {
         console.error('Error saving conversation:', error)
-        throw error
+        return false
     }
 }
 

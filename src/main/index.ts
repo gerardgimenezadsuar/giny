@@ -2,7 +2,20 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getCpuUsage, getRamInfo, checkModels, getAvailableModels, initializeDirectories, initializeConversationsIndex } from './lib'
+import { 
+    getCpuUsage, 
+    getRamInfo, 
+    checkModels, 
+    getAvailableModels, 
+    initializeDirectories, 
+    initializeConversationsIndex,
+    createConversation, 
+    loadConversation, 
+    saveConversation, 
+    addMessageToConversation, 
+    deleteConversation, 
+    loadConversationsIndex 
+} from './lib'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -66,6 +79,18 @@ app.whenReady().then(async () => {
   // App event handlers
   ipcMain.handle('checkModels', () => checkModels())
   ipcMain.handle('getModels', () => getAvailableModels())
+
+  // Conversations event handlers
+  ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
+    createConversation(title, modelId)
+  )
+  ipcMain.handle('loadConversation', (_, id: string) => loadConversation(id))
+  ipcMain.handle('saveConversation', (_, conversation) => saveConversation(conversation))
+  ipcMain.handle('addMessageToConversation', (_, conversationId: string, message) => 
+    addMessageToConversation(conversationId, message)
+  )
+  ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
+  ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
 
   createWindow()
 
