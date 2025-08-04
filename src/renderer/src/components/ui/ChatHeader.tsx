@@ -1,16 +1,20 @@
+import { useAtomValue } from 'jotai'
+import { currentConversationAtom } from "@renderer/stores/conversations";
 
 interface HeaderChatProps {
-    chatName: string;
     documentPanelOpen: boolean;
     onToggleDocumentPanel: () => void;
 }
 
-export const ChatHeader = ({ chatName, documentPanelOpen, onToggleDocumentPanel }: HeaderChatProps) => {
+export const ChatHeader = ({ documentPanelOpen, onToggleDocumentPanel }: HeaderChatProps) => {
+
+    const currentConversation = useAtomValue(currentConversationAtom)
+
     return (
         <div className="px-6 border-b border-gray-100">
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                    <h1 className="text-md font-medium text-gray-900">{chatName}</h1>
+                    <h1 className="text-md font-medium text-gray-900">{currentConversation?.title}</h1>
                 </div>
                 <button
                     onClick={onToggleDocumentPanel}

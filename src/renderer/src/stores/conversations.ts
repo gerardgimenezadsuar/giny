@@ -17,13 +17,18 @@ export const currentConversationIdAtom = atom(
     (get) => get(currentConversationAtom)?.id || null
 )
 
+// Helper function to filter valid conversations
+const getValidConversations = (conversations: ConversationSummary[]) => 
+    conversations.filter(conv => conv.messageCount > 0)
+
 export const loadConversationsIndexAtom = atom(
     null,
     async (get, set) => {
         try {
             set(isLoadingConversationsAtom, true)
             const conversations = await window.conversations.loadIndex()
-            set(conversationsIndexAtom, conversations)
+            const validConversations = getValidConversations(conversations)
+            set(conversationsIndexAtom, validConversations)
         } catch (error) {
             console.error('Error loading conversations index:', error)
             set(conversationsIndexAtom, [])
@@ -99,9 +104,10 @@ export const saveConversationAtom = atom(
                 if (current?.id === conversation.id) {
                     set(currentConversationAtom, conversation)
                 }
+                
                 // update conversations index
                 const currentIndex = get(conversationsIndexAtom)
-                const updatedIndex = currentIndex.map(summary => 
+                let updatedIndex = currentIndex.map(summary => 
                 summary.id === conversation.id 
                     ? {
                         ...summary,
@@ -114,9 +120,16 @@ export const saveConversationAtom = atom(
                     }
                     : summary
                 )
+                // if the conversation is empty, remove it from the index   
+                if (conversation.messages.length === 0) {
+                    updatedIndex = updatedIndex.filter(summary => summary.id !== conversation.id)
+                    // clear currentConversation if it is the same
+                    if (current?.id === conversation.id) {
+                        set(currentConversationAtom, null)
+                    }
+                }
                 set(conversationsIndexAtom, updatedIndex)
             }
-
             return success
         } catch (error) {
             console.error('Error saving conversation:', error)

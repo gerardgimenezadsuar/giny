@@ -183,24 +183,30 @@ const updateConversationInIndex = async (conversation: Conversation): Promise<vo
             return
         }
         
-        const summary: ConversationSummary = {
-            id: conversation.id,
-            title: conversation.title,
-            lastMessage: conversation.messages.length > 0 
-                ? conversation.messages[conversation.messages.length - 1].content 
-                : '',
-            messageCount: conversation.messages.length,
-            modelId: conversation.modelId,
-            createdAt: conversation.createdAt,
-            updatedAt: conversation.updatedAt
-        }
-        
-        // find and update existing conversation
-        const existingIndex = index.conversations.findIndex(c => c.id === conversation.id)
-        if (existingIndex !== -1) {
-            index.conversations[existingIndex] = summary
+        // if the conversation is empty, remove it from the index
+        if (conversation.messages.length === 0) {
+            index.conversations = index.conversations.filter(c => c.id !== conversation.id)
+            console.log('Empty conversation removed from index:', conversation.id)
         } else {
-            index.conversations.unshift(summary)
+            const summary: ConversationSummary = {
+                id: conversation.id,
+                title: conversation.title,
+                lastMessage: conversation.messages.length > 0 
+                    ? conversation.messages[conversation.messages.length - 1].content 
+                    : '',
+                messageCount: conversation.messages.length,
+                modelId: conversation.modelId,
+                createdAt: conversation.createdAt,
+                updatedAt: conversation.updatedAt
+            }
+            
+            // find and update existing conversation
+            const existingIndex = index.conversations.findIndex(c => c.id === conversation.id)
+            if (existingIndex !== -1) {
+                index.conversations[existingIndex] = summary
+            } else {
+                index.conversations.unshift(summary)
+            }
         }
         
         index.lastUpdated = new Date().toISOString()

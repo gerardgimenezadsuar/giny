@@ -2,7 +2,7 @@ import { useState, useRef } from "react"
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
 import { useAtom, useAtomValue } from 'jotai'
 import { selectedModelAtom } from '../../stores/models'
-import { conversationsIndexAtom, currentConversationAtom, loadConversationAtom } from '../../stores/conversations'
+import { conversationsIndexAtom, currentConversationAtom, loadConversationAtom, clearCurrentConversationAtom } from '../../stores/conversations'
 import { InputSearch } from "./InputSearc"
 import { ModelSelector } from "../modals/ModelSelector"
 
@@ -18,7 +18,12 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const conversations = useAtomValue(conversationsIndexAtom)
     const currentConversation = useAtomValue(currentConversationAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
+    const [, clearCurrentConversation] = useAtom(clearCurrentConversationAtom)
     const buttonRef = useRef<HTMLButtonElement>(null)
+
+    const handleNewConversation = () => {
+        clearCurrentConversation()
+    }
 
     return (
         <aside className={`
@@ -40,6 +45,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             
             <div className="p-4">
                 <button
+                    onClick={handleNewConversation}
                     className={`
                         w-full py-2 px-3 text-sm font-medium transition-colors flex items-center rounded-md
                         ${isOpen 

@@ -1,10 +1,14 @@
-import { BlurOnOutlined, ModelTraining } from "@mui/icons-material"
+import { BlurOnOutlined } from "@mui/icons-material"
 import { useAtom } from 'jotai'
 import { selectedModelAtom } from '../../stores/models'
 import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
 
-export const InputChat = () => {
+interface InputChatProps {
+    variant?: 'default' | 'centered'
+}
+
+export const InputChat = ({ variant = 'default' }: InputChatProps) => {
 
     const [selectedModel] = useAtom(selectedModelAtom)
     
@@ -15,7 +19,7 @@ export const InputChat = () => {
                     placeholder="Escriu la teva pregunta..."
                     className="w-full px-6 py-4 text-sm border border-gray-300 rounded-2xl 
                         shadow-sm placeholder-gray-500 resize-none focus:outline-none"
-                    rows={3}
+                    rows={variant === 'centered' ? 6 : 3}
                 />
                 
                 {/* bottom area */}
