@@ -1,25 +1,48 @@
 import { BlurOnOutlined } from "@mui/icons-material"
 import { useAtom } from 'jotai'
+import { useState } from 'react'
 import { selectedModelAtom } from '../../stores/models'
 import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
 
 interface InputChatProps {
     variant?: 'default' | 'centered'
+    onSendMessage?: (message: string) => void
+    disabled?: boolean
 }
 
-export const InputChat = ({ variant = 'default' }: InputChatProps) => {
+export const InputChat = ({ variant = 'default', onSendMessage, disabled = false }: InputChatProps) => {
 
     const [selectedModel] = useAtom(selectedModelAtom)
+    const [messageText, setMessageText] = useState('')
+    
+    const handleSendMessage = () => {
+        if (messageText.trim() && onSendMessage && !disabled) {
+            onSendMessage(messageText.trim())
+            setMessageText('')
+        }
+    }
+    
+    const handleKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            handleSendMessage()
+        }
+    }
     
     return (
         <div className="p-6">
             <div className="max-w-3xl mx-auto relative">
                 <textarea
+                    value={messageText}
+                    onChange={(e) => setMessageText(e.target.value)}
+                    onKeyPress={handleKeyPress}
                     placeholder="Escriu la teva pregunta..."
                     className="w-full px-6 py-4 text-sm border border-gray-300 rounded-2xl 
-                        shadow-sm placeholder-gray-500 resize-none focus:outline-none"
+                        shadow-sm placeholder-gray-500 resize-none focus:outline-none
+                        disabled:opacity-50 disabled:cursor-not-allowed"
                     rows={variant === 'centered' ? 6 : 3}
+                    disabled={disabled}
                 />
                 
                 {/* bottom area */}
@@ -37,7 +60,7 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                 {/* right icons */}
                 <div className="absolute right-6 top-4 flex items-center space-x-3">
                     <SuggestionsBtn />
-                    <SendBtn />
+                    <SendBtn onClick={handleSendMessage} disabled={disabled || !messageText.trim()} />
                 </div>
             </div>
         </div>

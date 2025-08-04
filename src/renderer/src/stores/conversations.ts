@@ -1,5 +1,6 @@
 import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message } from '@shared/types'
+import { selectedModelAtom } from './models'
 
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
@@ -219,6 +220,48 @@ export const updateConversationTitleAtom = atom(
             const updatedConversation = { ...conversation, title: newTitle }
             set(currentConversationAtom, updatedConversation)
             await set(saveConversationAtom, updatedConversation)
+        }
+    }
+) 
+
+export const sendUserMessageAtom = atom(
+    null,
+    async (get, set, messageContent: string) => {
+        try {
+            const currentConversation = get(currentConversationAtom)
+            const selectedModel = get(selectedModelAtom)
+            
+            if (!currentConversation) {
+                console.error('No conversation selected')
+                return null
+            }
+            if (!selectedModel) {
+                console.error('No model selected')
+                return null
+            }
+            
+            const userMessage = {
+                role: 'user' as const,
+                content: messageContent,
+                modelId: selectedModel.id
+            }
+            
+            const updatedConversation = await set(addMessageToConversationAtom, currentConversation.id, userMessage)
+            
+            if (updatedConversation) {
+                // TODO: Generate assistant response
+                const assistantMessage = {
+                    role: 'assistant' as const,
+                    content: 'Aquesta és una resposta de prova. La funcionalitat completa del model d\'IA s\'implementarà en el següent commit.',
+                    modelId: selectedModel.id
+                }
+                
+                await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
+            }
+            return updatedConversation
+        } catch (error) {
+            console.error('Error sending user message:', error)
+            return null
         }
     }
 ) 

@@ -1,15 +1,23 @@
 import { useState } from "react"
-import { useAtomValue } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 import { ChatHeader, ConversationArea, InputChat, DocPanel, InfoHeader } from "@/components/ui"
-import { currentConversationAtom } from '@/stores/conversations'
+import { currentConversationAtom, sendUserMessageAtom, isSavingConversationAtom } from '@/stores/conversations'
 
 export const ChatInterface = () => {
 
     const [documentPanelOpen, setDocumentPanelOpen] = useState(false)
     const currentConversation = useAtomValue(currentConversationAtom)
+    const isSaving = useAtomValue(isSavingConversationAtom)
+    const [, sendUserMessage] = useAtom(sendUserMessageAtom)
 
     const toggleDocumentPanel = () => {
         setDocumentPanelOpen(!documentPanelOpen)
+    }
+
+    const handleSendMessage = async (messageContent: string) => {
+        if (messageContent.trim()) {
+            await sendUserMessage(messageContent)
+        }
     }
 
     return (
@@ -21,7 +29,12 @@ export const ChatInterface = () => {
                     onToggleDocumentPanel={toggleDocumentPanel}
                 />
                 <ConversationArea />
-                {currentConversation && <InputChat />}
+                {currentConversation && (
+                    <InputChat 
+                        onSendMessage={handleSendMessage}
+                        disabled={isSaving}
+                    />
+                )}
             </div>
             {documentPanelOpen && (
                 <DocPanel onClose={toggleDocumentPanel} />
