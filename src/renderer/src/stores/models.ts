@@ -1,9 +1,26 @@
 import { atom } from 'jotai'
-import { Model } from '@shared/types'
+import { Model, ModelConfig, InferenceResponse } from '@shared/types'
+import { MODEL_DEFAULTS } from '@shared/constants'
 
 export const hasModelsAtom = atom<boolean | null>(null)
 export const availableModelsAtom = atom<Model[]>([])
 export const selectedModelAtom = atom<Model | null>(null)
+
+export const loadedModelsAtom = atom<string[]>([])
+export const modelUsageAtom = atom<Map<string, number>>(new Map())
+export const isGeneratingAtom = atom<boolean>(false)
+export const currentModelConfigAtom = atom<ModelConfig>(MODEL_DEFAULTS)
+
+const calculateModelStatus = (modelId: string, loadedModels: string[], modelUsage: Map<string, number>) => {
+  const isLoaded = loadedModels.includes(modelId)
+  const lastUsed = modelUsage.get(modelId)
+  return {
+    modelId,
+    isLoaded,
+    lastUsed: lastUsed ? new Date(lastUsed).toISOString() : undefined,
+    memoryUsage: isLoaded ? 1024 : undefined // TODO: get actual memory usage
+  }
+}
 
 export const checkModelsAtom = atom(
   null,
@@ -27,6 +44,109 @@ export const loadAvailableModelsAtom = atom(
     } catch (error) {
       console.error('Error loading available models:', error)
       set(availableModelsAtom, [])
+    }
+  }
+)
+
+export const loadModelAtom = atom(
+  null,
+  async (_get, set, modelId: string) => {
+    try {
+      const success = await window.models.loadModel(modelId)
+      if (success) {
+        // update loaded models list
+        const loadedModels = await window.models.getLoadedModels()
+        set(loadedModelsAtom, loadedModels)
+        
+        // update usage tracking
+        const currentUsage = _get(modelUsageAtom)
+        const newUsage = new Map(currentUsage)
+        newUsage.set(modelId, Date.now())
+        set(modelUsageAtom, newUsage)
+      }
+      return success
+    } catch (error) {
+      console.error('Error loading model:', error)
+      return false
+    }
+  }
+)
+
+export const unloadModelAtom = atom(
+  null,
+  async (_get, set, modelId: string) => {
+    try {
+      const success = await window.models.unloadModel(modelId)
+      if (success) {
+        // update loaded models list
+        const loadedModels = await window.models.getLoadedModels()
+        set(loadedModelsAtom, loadedModels)
+        
+        // update usage tracking
+        const currentUsage = _get(modelUsageAtom)
+        const newUsage = new Map(currentUsage)
+        newUsage.delete(modelId)
+        set(modelUsageAtom, newUsage)
+      }
+      return success
+    } catch (error) {
+      console.error('Error unloading model:', error)
+      return false
+    }
+  }
+)
+
+export const generateResponseAtom = atom(
+  null,
+  async (_get, set, modelId: string, prompt: string, config?: ModelConfig) => {
+    try {
+      set(isGeneratingAtom, true)
+      
+      const modelConfig = config || _get(currentModelConfigAtom)
+      const response = await window.models.generateResponse(modelId, prompt, modelConfig)
+      
+      const currentUsage = _get(modelUsageAtom)
+      const newUsage = new Map(currentUsage)
+      newUsage.set(modelId, Date.now())
+      set(modelUsageAtom, newUsage)
+      
+      return response
+    } catch (error) {
+      console.error('Error generating response:', error)
+      throw error
+    } finally {
+      set(isGeneratingAtom, false)
+    }
+  }
+)
+
+export const getModelStatusAtom = atom(
+  (get) => (modelId: string) => {
+    const loadedModels = get(loadedModelsAtom)
+    const modelUsage = get(modelUsageAtom)
+    return calculateModelStatus(modelId, loadedModels, modelUsage)
+  }
+)
+
+export const refreshModelStatusAtom = atom(
+  null,
+  async (_get, set) => {
+    try {
+      const loadedModels = await window.models.getLoadedModels()
+      set(loadedModelsAtom, loadedModels)
+      
+      // update usage for loaded models that don't have usage tracking
+      const currentUsage = _get(modelUsageAtom)
+      const newUsage = new Map(currentUsage)
+      
+      for (const modelId of loadedModels) {
+        if (!newUsage.has(modelId)) {
+          newUsage.set(modelId, Date.now())
+        }
+      }
+      set(modelUsageAtom, newUsage)
+    } catch (error) {
+      console.error('Error refreshing model status:', error)
     }
   }
 ) 

@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse } from '@shared/types'
 
 export interface IElectronAPI {
   system: {
@@ -8,6 +8,10 @@ export interface IElectronAPI {
   models: {
     checkModels: () => Promise<boolean>
     getModels: () => Promise<Model[]>
+    loadModel: (modelId: string) => Promise<boolean>
+    unloadModel: (modelId: string) => Promise<boolean>
+    generateResponse: (modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
+    getLoadedModels: () => Promise<string[]>
   }
   conversations: {
     create: (title: string, modelId: string) => Promise<Conversation>

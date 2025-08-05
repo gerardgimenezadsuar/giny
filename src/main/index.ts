@@ -14,7 +14,11 @@ import {
     saveConversation, 
     addMessageToConversation, 
     deleteConversation, 
-    loadConversationsIndex 
+    loadConversationsIndex,
+    loadModel,
+    unloadModel,
+    generateResponse,
+    getLoadedModels
 } from './lib'
 
 function createWindow(): void {
@@ -80,11 +84,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('checkModels', () => checkModels())
   ipcMain.handle('getModels', () => getAvailableModels())
 
+  ipcMain.handle('loadModel', (_, modelId: string) => loadModel(modelId))
+  ipcMain.handle('unloadModel', (_, modelId: string) => unloadModel(modelId))
+  ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
+    generateResponse(modelId, prompt, config)
+  )
+  ipcMain.handle('getLoadedModels', () => getLoadedModels())
+
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
     createConversation(title, modelId)
   )
-
   ipcMain.handle('loadConversation', (_, id: string) => loadConversation(id))
   ipcMain.handle('saveConversation', (_, conversation) => saveConversation(conversation))
   ipcMain.handle('addMessageToConversation', (_, conversationId: string, message) => 

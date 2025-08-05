@@ -1,2 +1,18 @@
 
 export const REFRESH_CPU_INTERVAL = 5000
+
+export const MODEL_DEFAULTS = {
+    temperature: 0.7,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 2048,
+    contextLength: 4096
+}
+
+export const MODEL_SETTINGS = {
+    contextSize: 4096,
+    threads: 4,
+    gpuLayers: 0
+}
+
+export const MEMORY_LIMITS = 2

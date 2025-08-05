@@ -1,7 +1,12 @@
-import { Model } from '@shared/types'
+import { Model, ModelConfig, InferenceRequest, InferenceResponse } from '@shared/types'
+import { MODEL_SETTINGS, MEMORY_LIMITS } from '@shared/constants'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from './fileSystem'
+
+
+const loadedModels = new Map<string, any>()
+const modelUsage = new Map<string, number>()
 
 export const checkModels = async (): Promise<boolean> => {
     try {
@@ -51,5 +56,131 @@ export const getAvailableModels = async (): Promise<Model[]> => {
     } catch (error) {
         console.error('Error getting available models:', error)
         return []
+    }
+}
+
+export const loadModel = async (modelId: string): Promise<boolean> => {
+    try {
+        if (loadedModels.has(modelId)) {
+            modelUsage.set(modelId, Date.now())
+            return true
+        }
+        if (loadedModels.size >= MEMORY_LIMITS) {
+            await unloadLeastUsedModel()
+        }
+
+        const model = await loadModelFromFile(modelId)
+        loadedModels.set(modelId, model)
+        modelUsage.set(modelId, Date.now())
+        
+        console.log('Model loaded successfully:', modelId)
+        return true
+    } catch (error) {
+        console.error('Error loading model:', error)
+        return false
+    }
+}
+
+export const unloadModel = async (modelId: string): Promise<boolean> => {
+    try {
+        const model = loadedModels.get(modelId)
+        if (model) {
+            if (typeof model.dispose === 'function') {
+                await model.dispose()
+            }
+            loadedModels.delete(modelId)
+            modelUsage.delete(modelId)
+            return true
+        }
+        return false
+    } catch (error) {
+        console.error('Error unloading model:', error)
+        return false
+    }
+}
+
+export const generateResponse = async (
+    modelId: string,
+    prompt: string,
+    config: ModelConfig,
+    onToken?: (token: string) => void
+): Promise<InferenceResponse> => {
+    try {
+        const model = await ensureModelLoaded(modelId)
+        
+        if (!model) {
+            throw new Error(`Model ${modelId} could not be loaded`)
+        }
+
+        const response = await model.generate({
+            prompt,
+            temperature: config.temperature,
+            topP: config.topP,
+            topK: config.topK,
+            maxTokens: config.maxTokens,
+            onToken: onToken
+        })
+        
+        const inferenceResponse: InferenceResponse = {
+            text: response.text,
+            tokensUsed: response.tokensUsed || 0,
+            modelId
+        }
+        return inferenceResponse
+    } catch (error) {
+        console.error('Error generating response:', error)
+        throw error
+    }
+}
+
+export const getLoadedModels = (): string[] => {
+    return Array.from(loadedModels.keys())
+}
+
+const loadModelFromFile = async (modelId: string): Promise<any> => {
+    const { modelsPath } = getAppPaths()
+    const modelPath = path.join(modelsPath, `${modelId}.gguf`)
+    
+    if (!fs.existsSync(modelPath)) {
+        throw new Error(`Model file not found: ${modelPath}`)
+    }
+
+    const { LlamaModel } = require('node-llama-cpp')
+    return new LlamaModel({ 
+        modelPath,
+        contextSize: MODEL_SETTINGS.contextSize,
+        threads: MODEL_SETTINGS.threads,
+        gpuLayers: MODEL_SETTINGS.gpuLayers
+    })
+}
+
+const ensureModelLoaded = async (modelId: string): Promise<any> => {
+    if (loadedModels.has(modelId)) {
+        modelUsage.set(modelId, Date.now())
+        return loadedModels.get(modelId)
+    }
+    
+    const success = await loadModel(modelId)
+    if (success) {
+        return loadedModels.get(modelId)
+    }
+    return null
+}
+
+const unloadLeastUsedModel = async (): Promise<void> => {
+    if (modelUsage.size === 0) return
+    
+    let leastUsedModelId: string | null = null
+    let oldestTime = Date.now()
+    
+    for (const [modelId, lastUsed] of modelUsage.entries()) {
+        if (lastUsed < oldestTime) {
+            oldestTime = lastUsed
+            leastUsedModelId = modelId
+        }
+    }
+    
+    if (leastUsedModelId) {
+        await unloadModel(leastUsedModelId)
     }
 } 

@@ -18,6 +18,26 @@ export interface Model {
     size?: number
 }
 
+export interface ModelConfig {
+    temperature: number
+    topP: number
+    topK: number
+    maxTokens: number
+    contextLength: number
+}
+
+export interface InferenceRequest {
+    modelId: string
+    prompt: string
+    config: ModelConfig
+}
+
+export interface InferenceResponse {
+    text: string
+    tokensUsed: number
+    modelId: string
+}
+
 // Chat types
 export interface Message {
     id: string

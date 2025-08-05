@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { Conversation, Message } from '@shared/types'
+import { Conversation, Message, ModelConfig, InferenceResponse } from '@shared/types'
 
 if (!process.contextIsolated) {
   throw new Error('Context isolation is not enabled')
@@ -16,6 +16,11 @@ try {
   contextBridge.exposeInMainWorld('models', {
     checkModels: () => ipcRenderer.invoke('checkModels'),
     getModels: () => ipcRenderer.invoke('getModels'),
+    loadModel: (modelId: string) => ipcRenderer.invoke('loadModel', modelId),
+    unloadModel: (modelId: string) => ipcRenderer.invoke('unloadModel', modelId),
+    generateResponse: (modelId: string, prompt: string, config: ModelConfig) => 
+      ipcRenderer.invoke('generateResponse', modelId, prompt, config),
+    getLoadedModels: () => ipcRenderer.invoke('getLoadedModels'),
   })
   contextBridge.exposeInMainWorld('conversations', {
     create: (title: string, modelId: string) => ipcRenderer.invoke('createConversation', title, modelId),

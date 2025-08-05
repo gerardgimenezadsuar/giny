@@ -1,6 +1,7 @@
 import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message } from '@shared/types'
 import { selectedModelAtom } from './models'
+import { generateResponseAtom } from './models'
 
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
@@ -18,7 +19,6 @@ export const currentConversationIdAtom = atom(
     (get) => get(currentConversationAtom)?.id || null
 )
 
-// Helper function to filter valid conversations
 const getValidConversations = (conversations: ConversationSummary[]) => 
     conversations.filter(conv => conv.messageCount > 0)
 
@@ -204,7 +204,6 @@ export const deleteConversationAtom = atom(
     }
 )
 
-// Utilities
 export const clearCurrentConversationAtom = atom(
     null,
     (get, set) => {
@@ -249,14 +248,26 @@ export const sendUserMessageAtom = atom(
             const updatedConversation = await set(addMessageToConversationAtom, currentConversation.id, userMessage)
             
             if (updatedConversation) {
-                // TODO: Generate assistant response
-                const assistantMessage = {
-                    role: 'assistant' as const,
-                    content: 'Aquesta és una resposta de prova. La funcionalitat completa del model d\'IA s\'implementarà en el següent commit.',
-                    modelId: selectedModel.id
+                try {
+                    const response = await set(generateResponseAtom, selectedModel.id, messageContent)
+                    
+                    const assistantMessage = {
+                        role: 'assistant' as const,
+                        content: response.text,
+                        modelId: selectedModel.id
+                    }
+                    
+                    await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
+                } catch (error) {
+                    console.error('Error generating AI response:', error)
+                    const fallbackMessage = {
+                        role: 'assistant' as const,
+                        content: 'Ho sento, hi ha hagut un error generant la resposta. Si us plau, torna-ho a provar.',
+                        modelId: selectedModel.id
+                    }
+                    
+                    await set(addMessageToConversationAtom, currentConversation.id, fallbackMessage)
                 }
-                
-                await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
             }
             return updatedConversation
         } catch (error) {
