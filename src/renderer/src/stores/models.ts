@@ -48,6 +48,17 @@ export const loadAvailableModelsAtom = atom(
   }
 )
 
+export const selectModelAtom = atom(
+  null,
+  async (_get, set, model: Model) => {
+    try {
+      set(selectedModelAtom, model)
+    } catch (error) {
+      console.error('Error selecting model:', error)
+    }
+  }
+)
+
 export const loadModelAtom = atom(
   null,
   async (_get, set, modelId: string) => {
@@ -101,6 +112,15 @@ export const generateResponseAtom = atom(
   async (_get, set, modelId: string, prompt: string, config?: ModelConfig) => {
     try {
       set(isGeneratingAtom, true)
+      
+      // check if model is loaded
+      const loadedModels = _get(loadedModelsAtom)
+      if (!loadedModels.includes(modelId)) {
+        const loadSuccess = await set(loadModelAtom, modelId)
+        if (!loadSuccess) {
+          throw new Error(`Failed to load model: ${modelId}`)
+        }
+      }
       
       const modelConfig = config || _get(currentModelConfigAtom)
       const response = await window.models.generateResponse(modelId, prompt, modelConfig)

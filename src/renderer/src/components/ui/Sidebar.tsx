@@ -1,10 +1,10 @@
-import { useState, useRef } from "react"
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
 import { useAtom, useAtomValue } from 'jotai'
+import { currentConversationAtom, conversationsIndexAtom, loadConversationAtom, createConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
-import { conversationsIndexAtom, currentConversationAtom, loadConversationAtom, clearCurrentConversationAtom } from '../../stores/conversations'
-import { InputSearch } from "./InputSearc"
+import { InputSearch } from './InputSearc'
 import { ModelSelector } from "../modals/ModelSelector"
+import { useRef, useState } from 'react'
 
 interface SidebarProps {
     isOpen: boolean
@@ -13,16 +13,19 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
-    const [modalOpen, setModalOpen] = useState(false)
-    const [selectedModel, setSelectedModel] = useAtom(selectedModelAtom)
     const conversations = useAtomValue(conversationsIndexAtom)
-    const currentConversation = useAtomValue(currentConversationAtom)
+    // const [currentConversation, setCurrentConversation] = useAtom(currentConversationAtom)
+    const [selectedModel] = useAtom(selectedModelAtom)
+    const [, createConversation] = useAtom(createConversationAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
-    const [, clearCurrentConversation] = useAtom(clearCurrentConversationAtom)
+    
+    const [modalOpen, setModalOpen] = useState(false)
     const buttonRef = useRef<HTMLButtonElement>(null)
 
     const handleNewConversation = () => {
-        clearCurrentConversation()
+        if (selectedModel) {
+            createConversation("Nova conversa", selectedModel.id)
+        }
     }
 
     return (
@@ -120,7 +123,6 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             <ModelSelector
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
-                onModelSelect={setSelectedModel}
                 selectedModel={selectedModel || undefined}
                 anchorElement={buttonRef.current}
             />

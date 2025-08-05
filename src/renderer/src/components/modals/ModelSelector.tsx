@@ -1,13 +1,12 @@
 import { FloatingModal } from "../ui/FloatingModal"
 import { useAtom } from 'jotai'
-import { availableModelsAtom, loadAvailableModelsAtom } from '../../stores/models'
+import { availableModelsAtom, loadAvailableModelsAtom, selectModelAtom } from '../../stores/models'
 import { useEffect, useState } from 'react'
 import { Model } from '@shared/types'
 
 interface ModelSelectorProps {
     isOpen: boolean
     onClose: () => void
-    onModelSelect: (model: Model) => void
     selectedModel?: Model
     anchorElement?: HTMLElement | null
 }
@@ -15,13 +14,13 @@ interface ModelSelectorProps {
 export const ModelSelector = ({ 
     isOpen, 
     onClose, 
-    onModelSelect, 
     selectedModel,
     anchorElement
 }: ModelSelectorProps) => {
 
     const [availableModels] = useAtom(availableModelsAtom)
     const [, loadModels] = useAtom(loadAvailableModelsAtom)
+    const [, selectModel] = useAtom(selectModelAtom)
 
     const [isLoading, setIsLoading] = useState(false)
 
@@ -32,9 +31,13 @@ export const ModelSelector = ({
         }
     }, [isOpen, loadModels])
 
-    const handleModelSelect = (model: Model) => {
-        onModelSelect(model)
-        onClose()
+    const handleModelSelect = async (model: Model) => {
+        try {
+            await selectModel(model)
+            onClose()
+        } catch (error) {
+            console.error('Error selecting model:', error)
+        }
     }
 
     return (
