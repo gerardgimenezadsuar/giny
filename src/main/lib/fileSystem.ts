@@ -1,0 +1,128 @@
+import { app } from 'electron'
+import { join } from 'path'
+import { promises as fs } from 'fs'
+import { is } from '@electron-toolkit/utils'
+import { ConversationIndex } from '@shared/types'
+
+
+// Get the main paths for the app
+export const getAppPaths = () => {
+    const userDataPath = app.getPath('userData')
+    const chatsPath = join(userDataPath, 'chats')
+    
+    // differentiate dev and prod env
+    let modelsPath: string
+    if (is.dev) {
+        modelsPath = join(process.cwd(), 'models')
+    } else {
+        modelsPath = join(userDataPath, 'models')
+    }
+  
+    return {
+        userDataPath,
+        chatsPath,
+        modelsPath
+    }
+}
+
+export const initializeDirectories = async (): Promise<void> => {
+    try {
+        const { chatsPath, modelsPath } = getAppPaths()
+
+        await fs.mkdir(chatsPath, { recursive: true })
+        await fs.mkdir(modelsPath, { recursive: true })
+        console.log('Directories initialized:', { chatsPath, modelsPath })
+    } catch (error) {
+        console.error('Error initializing directories:', error)
+        throw error
+    }
+}
+
+export const initializeConversationsIndex = async (): Promise<void> => {
+    try {
+        const indexPath = getConversationsIndexPath()
+        
+        if (!(await fileExists(indexPath))) {
+            const emptyIndex: ConversationIndex = {
+                conversations: [],
+                lastUpdated: new Date().toISOString()
+            }
+            
+            await writeJsonFile(indexPath, emptyIndex)
+            console.log('Conversations index initialized')
+        }
+    } catch (error) {
+        console.error('Error initializing conversations index:', error)
+        throw error
+    }
+}
+
+// File check functions and getting conversations
+export const getConversationPath = (id: string): string => {
+    const { chatsPath } = getAppPaths()
+    return join(chatsPath, `conversation_${id}.json`)
+}
+
+export const getConversationsIndexPath = (): string => {
+    const { chatsPath } = getAppPaths()
+    return join(chatsPath, 'conversations.json')
+}
+
+// List all conversation files
+export const listConversationFiles = async (): Promise<string[]> => {
+    try {
+        const { chatsPath } = getAppPaths()
+        const files = await fs.readdir(chatsPath)
+        return files.filter(file => 
+            file.startsWith('conversation_') && file.endsWith('.json')
+        )
+    } catch (error) {
+        console.error('Error listing conversation files:', error)
+        return []
+    }
+} 
+
+// Check if a file exists
+export const fileExists = async (path: string): Promise<boolean> => {
+    try {
+        await fs.access(path)
+        return true
+    } catch {
+        return false
+    }
+}
+
+// Read, write and delete a JSON file safely
+export const readJsonFile = async <T>(path: string): Promise<T | null> => {
+    try {
+        if (!(await fileExists(path))) {
+            return null
+        }
+        const content = await fs.readFile(path, 'utf-8')
+        return JSON.parse(content) as T
+    } catch (error) {
+        console.error(`Error reading file ${path}:`, error)
+        return null
+    }
+}
+
+export const writeJsonFile = async <T>(path: string, data: T): Promise<void> => {
+    try {
+        const content = JSON.stringify(data, null, 2)
+        await fs.writeFile(path, content, 'utf-8')
+    } catch (error) {
+        console.error(`Error writing file ${path}:`, error)
+        throw error
+    }
+}
+
+export const deleteFile = async (path: string): Promise<void> => {
+    try {
+        if (await fileExists(path)) {
+            await fs.unlink(path)
+        }
+    } catch (error) {
+        console.error(`Error deleting file ${path}:`, error)
+        throw error
+    }
+}

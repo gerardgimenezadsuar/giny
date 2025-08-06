@@ -2,7 +2,24 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getCpuUsage, getRamInfo } from './lib'
+import { 
+    getCpuUsage, 
+    getRamInfo, 
+    checkModels, 
+    getAvailableModels, 
+    initializeDirectories, 
+    initializeConversationsIndex,
+    createConversation, 
+    loadConversation, 
+    saveConversation, 
+    addMessageToConversation, 
+    deleteConversation, 
+    loadConversationsIndex,
+    loadModel,
+    unloadModel,
+    generateResponse,
+    getLoadedModels
+} from './lib'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -38,7 +55,7 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
@@ -46,12 +63,45 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  // initialize file system before creating window
+  try {
+    await initializeDirectories()
+    await initializeConversationsIndex()
+    console.log('File system initialized successfully')
+  } catch (error) {
+    console.error('Failed to initialize file system:', error)
+    // continue anyway, but log the error
+  }
+
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
 
   // System info event handlers
   ipcMain.handle('getCpuUsage', () => getCpuUsage())
   ipcMain.handle('getRamInfo', () => getRamInfo())
+  
+  // App event handlers
+  ipcMain.handle('checkModels', () => checkModels())
+  ipcMain.handle('getModels', () => getAvailableModels())
+
+  ipcMain.handle('loadModel', (_, modelId: string) => loadModel(modelId))
+  ipcMain.handle('unloadModel', (_, modelId: string) => unloadModel(modelId))
+  ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
+    generateResponse(modelId, prompt, config)
+  )
+  ipcMain.handle('getLoadedModels', () => getLoadedModels())
+
+  // Conversations event handlers
+  ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
+    createConversation(title, modelId)
+  )
+  ipcMain.handle('loadConversation', (_, id: string) => loadConversation(id))
+  ipcMain.handle('saveConversation', (_, conversation) => saveConversation(conversation))
+  ipcMain.handle('addMessageToConversation', (_, conversationId: string, message) => 
+    addMessageToConversation(conversationId, message)
+  )
+  ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
+  ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
 
   createWindow()
 

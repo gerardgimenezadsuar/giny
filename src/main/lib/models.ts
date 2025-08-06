@@ -1,0 +1,296 @@
+import { Model, ModelConfig, InferenceResponse } from '@shared/types'
+import { MODEL_SETTINGS, MEMORY_LIMITS } from '@shared/constants'
+import fs from 'fs'
+import path from 'path'
+import { getAppPaths } from './fileSystem'
+
+
+// TODO: add types
+interface LlamaInstance {
+    loadModel: (config: any) => Promise<any>
+}
+
+interface NodeLlamaCpp {
+    getLlama: () => Promise<LlamaInstance>
+    LlamaChatSession: any
+}
+
+let llamaInstance: LlamaInstance | null = null
+let nodeLlamaCpp: NodeLlamaCpp | null = null
+
+interface LoadedModel {
+    model: any
+    context: any
+    session: any
+    lastUsed: number
+}
+
+// dynamic import llama cpp
+const initNodeLlamaCpp = async (): Promise<NodeLlamaCpp> => {
+    if (!nodeLlamaCpp) {
+        nodeLlamaCpp = await import('node-llama-cpp')
+    }
+    return nodeLlamaCpp
+}
+
+const getLlamaInstance = async (): Promise<LlamaInstance> => {
+    if (!llamaInstance) {
+        const { getLlama } = await initNodeLlamaCpp()
+        llamaInstance = await getLlama()
+    }
+    return llamaInstance
+}
+
+const loadedModels = new Map<string, LoadedModel>()
+
+export const checkModels = async (): Promise<boolean> => {
+    try {
+        const { modelsPath } = getAppPaths()
+
+        if (!fs.existsSync(modelsPath)) {
+            console.error(`Models directory not found: ${modelsPath}`)
+            return false
+        }
+        const files = fs.readdirSync(modelsPath)
+        const modelFiles = files.filter(file => file.endsWith('.gguf'))
+        return modelFiles.length > 0
+    } catch (error) {
+        console.error('Error checking models:', error)
+        return false
+    }
+}
+
+export const getAvailableModels = async (): Promise<Model[]> => {
+    try {
+        const { modelsPath } = getAppPaths()
+
+        if (!fs.existsSync(modelsPath)) {
+            console.error(`Models directory not found: ${modelsPath}`)
+            return []
+        }
+
+        const files = fs.readdirSync(modelsPath)
+        const modelFiles = files.filter(file => file.endsWith('.gguf'))
+        
+        const models: Model[] = modelFiles.map(file => {
+            const filePath = path.join(modelsPath, file)
+            const stats = fs.statSync(filePath)
+            const sizeInGB = stats.size / (1024 * 1024 * 1024)
+            
+            const name = file.replace('.gguf', '').replace(/[-_]/g, ' ')
+            
+            return {
+                id: file.replace('.gguf', ''),
+                name: name.charAt(0).toUpperCase() + name.slice(1),
+                path: filePath,
+                size: Math.round(sizeInGB * 100) / 100
+            }
+        })
+
+        return models
+    } catch (error) {
+        console.error('Error getting available models:', error)
+        return []
+    }
+}
+
+export const loadModel = async (modelId: string): Promise<boolean> => {
+    try {
+        // check if the model is already loaded
+        if (loadedModels.has(modelId)) {
+            const loadedModel = loadedModels.get(modelId)!
+            loadedModel.lastUsed = Date.now()
+            return true
+        }
+
+        // unload least used model if memory limit is reached
+        if (loadedModels.size >= MEMORY_LIMITS) {
+            await unloadLeastUsedModel()
+        }
+
+        const llama = await getLlamaInstance()
+        const { modelsPath } = getAppPaths()
+        const modelPath = path.join(modelsPath, `${modelId}.gguf`)
+        
+        if (!fs.existsSync(modelPath)) {
+            throw new Error(`Model file not found: ${modelPath}`)
+        }
+
+        const model = await llama.loadModel({
+            modelPath,
+            contextSize: MODEL_SETTINGS.contextSize,
+            threads: MODEL_SETTINGS.threads,
+            gpuLayers: MODEL_SETTINGS.gpuLayers
+        })
+
+        // create context and session - llama cpp docs for more info
+        const context = await model.createContext()
+        const { LlamaChatSession } = await initNodeLlamaCpp()
+        const session = new LlamaChatSession({
+            contextSequence: context.getSequence()
+        })
+
+        loadedModels.set(modelId, {
+            model,
+            context,
+            session,
+            lastUsed: Date.now()
+        })
+        return true
+    } catch (error) {
+        console.error('Error loading model:', error)
+        return false
+    }
+}
+
+export const unloadModel = async (modelId: string): Promise<boolean> => {
+    try {
+        const loadedModel = loadedModels.get(modelId)
+        if (loadedModel) {
+            if (loadedModel.context && typeof loadedModel.context.dispose === 'function') {
+                await loadedModel.context.dispose()
+            }
+            if (loadedModel.model && typeof loadedModel.model.dispose === 'function') {
+                await loadedModel.model.dispose()
+            }
+            loadedModels.delete(modelId)
+            return true
+        }
+        return false
+    } catch (error) {
+        console.error('Error unloading model:', error)
+        return false
+    }
+}
+
+export const generateResponse = async (
+    modelId: string,
+    prompt: string,
+    config: ModelConfig,
+    onToken?: (token: string) => void
+): Promise<InferenceResponse> => {
+    try {
+        const loadedModel = await ensureModelLoaded(modelId)
+        
+        if (!loadedModel) {
+            throw new Error(`Model ${modelId} could not be loaded`)
+        }
+        
+        loadedModel.lastUsed = Date.now()
+
+        let tokensUsed = 0
+        let generatedText = ''
+
+        if (onToken) {
+            // streaming responses
+            const response = await loadedModel.session.prompt(prompt, {
+                temperature: config.temperature,
+                topP: config.topP,
+                topK: config.topK,
+                maxTokens: config.maxTokens,
+                onToken: (chunk: string) => {
+                    tokensUsed++
+                    generatedText += chunk
+                    onToken(chunk)
+                }
+            })
+            generatedText = response
+        } else {
+            // non-streaming responses
+            const response = await loadedModel.session.prompt(prompt, {
+                temperature: config.temperature,
+                topP: config.topP,
+                topK: config.topK,
+                maxTokens: config.maxTokens
+            })
+            generatedText = response
+            // estimate token count (approximation)
+            tokensUsed = Math.ceil(generatedText.length / 4)
+        }
+        
+        const inferenceResponse: InferenceResponse = {
+            text: generatedText,
+            tokensUsed,
+            modelId
+        }
+        return inferenceResponse
+    } catch (error) {
+        console.error('Error generating response:', error)
+        throw error
+    }
+}
+
+export const getLoadedModels = (): string[] => {
+    return Array.from(loadedModels.keys())
+}
+
+const ensureModelLoaded = async (modelId: string): Promise<LoadedModel | null> => {
+    if (loadedModels.has(modelId)) {
+        const loadedModel = loadedModels.get(modelId)!
+        loadedModel.lastUsed = Date.now()
+        return loadedModel
+    }
+    
+    const success = await loadModel(modelId)
+    if (success) {
+        return loadedModels.get(modelId) || null
+    }
+    return null
+}
+
+const unloadLeastUsedModel = async (): Promise<void> => {
+    if (loadedModels.size === 0) return
+    
+    let leastUsedModelId: string | null = null
+    let oldestTime = Date.now()
+    
+    for (const [modelId, loadedModel] of loadedModels.entries()) {
+        if (loadedModel.lastUsed < oldestTime) {
+            oldestTime = loadedModel.lastUsed
+            leastUsedModelId = modelId
+        }
+    }
+    
+    if (leastUsedModelId) {
+        await unloadModel(leastUsedModelId)
+    }
+}
+
+// Utility functions
+export const createChatSession = async (modelId: string): Promise<any | null> => {
+    const loadedModel = loadedModels.get(modelId)
+    if (!loadedModel) {
+        return null
+    }
+    
+    // create a new session with the existing context
+    const { LlamaChatSession } = await initNodeLlamaCpp()
+    return new LlamaChatSession({
+        contextSequence: loadedModel.context.getSequence()
+    })
+}
+
+export const getModelInfo = async (modelId: string) => {
+    const loadedModel = loadedModels.get(modelId)
+    if (!loadedModel) {
+        return null
+    }
+    
+    return {
+        modelId,
+        isLoaded: true,
+        lastUsed: loadedModel.lastUsed,
+    }
+}
+
+export const disposeAllModels = async (): Promise<void> => {
+    try {
+        const modelIds = Array.from(loadedModels.keys())
+        for (const modelId of modelIds) {
+            await unloadModel(modelId)
+        }
+    } catch (error) {
+        console.error('Error disposing all models:', error)
+        throw error
+    }
+}

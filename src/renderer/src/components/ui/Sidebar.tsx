@@ -1,5 +1,10 @@
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, BlurOnOutlined, KeyboardArrowDown } from "@mui/icons-material"
-import { InputSearch } from "./InputSearc"
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
+import { useAtom, useAtomValue } from 'jotai'
+import { currentConversationAtom, conversationsIndexAtom, loadConversationAtom, createConversationAtom } from '../../stores/conversations'
+import { selectedModelAtom } from '../../stores/models'
+import { InputSearch } from './InputSearc'
+import { ModelSelector } from "../modals/ModelSelector"
+import { useRef, useState } from 'react'
 
 interface SidebarProps {
     isOpen: boolean
@@ -7,14 +12,21 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
+    
+    const conversations = useAtomValue(conversationsIndexAtom)
+    // const [currentConversation, setCurrentConversation] = useAtom(currentConversationAtom)
+    const [selectedModel] = useAtom(selectedModelAtom)
+    const [, createConversation] = useAtom(createConversationAtom)
+    const [, loadConversation] = useAtom(loadConversationAtom)
+    
+    const [modalOpen, setModalOpen] = useState(false)
+    const buttonRef = useRef<HTMLButtonElement>(null)
 
-    const chats = [
-        "Conversa sobre React",
-        "Preguntes sobre TypeScript",
-        "Duda sobre Tailwind CSS",
-        "Problema amb Next.js",
-        "Optimització de rendiment"
-    ]
+    const handleNewConversation = () => {
+        if (selectedModel) {
+            createConversation("Nova conversa", selectedModel.id)
+        }
+    }
 
     return (
         <aside className={`
@@ -36,6 +48,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             
             <div className="p-4">
                 <button
+                    onClick={handleNewConversation}
                     className={`
                         w-full py-2 px-3 text-sm font-medium transition-colors flex items-center rounded-md
                         ${isOpen 
@@ -53,15 +66,25 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 {isOpen ? (
                     // TODO: Extreure com a component reutilitzabe de forma més eficient
                     <div className="bg-gray-100 px-3 py-1 rounded-full border border-gray-500 cursor-pointer hover:bg-gray-200 transition-colors">
-                        <button className="flex items-center space-x-2">
-                            <BlurOnOutlined className="text-gray-500 w-4 h-4"/>
-                            <span className="text-xs text-gray-600">Seleccionar model</span>
-                            <KeyboardArrowDown className="text-gray-500 w-3 h-3"/>
+                        <button 
+                            ref={buttonRef}
+                            className="flex items-center space-x-2 w-full"
+                            onClick={() => setModalOpen(true)}
+                        >
+                            <BlurOnOutlined className="text-gray-500 w-4 h-4 flex-shrink-0"/>
+                            <span className="text-xs text-gray-600 truncate flex-1">
+                                {selectedModel ? selectedModel.name : "Seleccionar model"}
+                            </span>
+                            <KeyboardArrowDown className="text-gray-500 w-3 h-3 flex-shrink-0"/>
                         </button>
                     </div>
                 ) : (
                     <div className="flex justify-center">
-                        <button className="p-1 hover:bg-gray-200 rounded-xl transition-colors">
+                        <button 
+                            ref={buttonRef}
+                            className="p-1 hover:bg-gray-200 rounded-xl transition-colors"
+                            onClick={() => setModalOpen(true)}
+                        >
                             <BlurOnOutlined className="text-gray-500 w-5 h-5"/>
                         </button>
                     </div>
@@ -75,20 +98,34 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <div className="pb-4">
-                        <div>
-                            {chats.map((chat, index) => (
-                                <div
-                                    key={index}
-                                    className="flex items-center space-x-2 px-4 py-2.5 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2"
-                                >
-                                    <span className="text-xs text-gray-700 truncate">{chat}</span>
-                                </div>
-                            ))}
-                        </div>
+                        {conversations.length === 0 ? (
+                            <div className="px-4 py-8 text-center">
+                                <p className="text-xs text-gray-500">No hi ha converses</p>
+                            </div>
+                        ) : (
+                            <div>
+                                {conversations.map((conversation) => (
+                                    <div
+                                        key={conversation.id}
+                                        onClick={() => loadConversation(conversation.id)}
+                                        className="flex items-center space-x-2 px-4 py-2.5 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2"
+                                    >
+                                        <span className="text-xs text-gray-700 truncate">{conversation.title}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
                 </>
             )}
+            
+            <ModelSelector
+                isOpen={modalOpen}
+                onClose={() => setModalOpen(false)}
+                selectedModel={selectedModel || undefined}
+                anchorElement={buttonRef.current}
+            />
         </aside>
     )
 }
