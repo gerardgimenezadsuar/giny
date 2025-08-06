@@ -26,12 +26,6 @@ export interface ModelConfig {
     contextLength: number
 }
 
-export interface InferenceRequest {
-    modelId: string
-    prompt: string
-    config: ModelConfig
-}
-
 export interface InferenceResponse {
     text: string
     tokensUsed: number
