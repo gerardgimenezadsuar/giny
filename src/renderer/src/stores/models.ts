@@ -9,6 +9,7 @@ export const selectedModelAtom = atom<Model | null>(null)
 export const loadedModelsAtom = atom<string[]>([])
 export const modelUsageAtom = atom<Map<string, number>>(new Map())
 export const isGeneratingAtom = atom<boolean>(false)
+export const isLoadingModelAtom = atom<boolean>(false)
 export const currentModelConfigAtom = atom<ModelConfig>(MODEL_DEFAULTS)
 
 const calculateModelStatus = (modelId: string, loadedModels: string[], modelUsage: Map<string, number>) => {
@@ -35,14 +36,14 @@ export const checkModelsAtom = atom(
   }
 )
 
-export const loadAvailableModelsAtom = atom(
+export const fetchAvailableModelsAtom = atom(
   null,
   async (_get, set) => {
     try {
       const models = await window.models.getModels()
       set(availableModelsAtom, models)
     } catch (error) {
-      console.error('Error loading available models:', error)
+      console.error('Error fetching available models:', error)
       set(availableModelsAtom, [])
     }
   }
@@ -59,7 +60,7 @@ export const selectModelAtom = atom(
   }
 )
 
-export const loadModelAtom = atom(
+export const activateModelAtom = atom(
   null,
   async (_get, set, modelId: string) => {
     try {
@@ -77,7 +78,7 @@ export const loadModelAtom = atom(
       }
       return success
     } catch (error) {
-      console.error('Error loading model:', error)
+      console.error('Error activating model:', error)
       return false
     }
   }
@@ -116,9 +117,9 @@ export const generateResponseAtom = atom(
       // check if model is loaded
       const loadedModels = _get(loadedModelsAtom)
       if (!loadedModels.includes(modelId)) {
-        const loadSuccess = await set(loadModelAtom, modelId)
+        const loadSuccess = await set(activateModelAtom, modelId)
         if (!loadSuccess) {
-          throw new Error(`Failed to load model: ${modelId}`)
+          throw new Error(`Failed to activate model: ${modelId}`)
         }
       }
       

@@ -1,9 +1,10 @@
 import { BlurOnOutlined } from "@mui/icons-material"
 import { useAtom } from 'jotai'
 import { useState } from 'react'
-import { selectedModelAtom } from '../../stores/models'
+import { selectedModelAtom, isLoadingModelAtom } from '../../stores/models'
 import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
+import { getEstimatedLoadTime } from "@renderer/func"
 
 interface InputChatProps {
     variant?: 'default' | 'centered'
@@ -14,6 +15,7 @@ interface InputChatProps {
 export const InputChat = ({ variant = 'default', onSendMessage, disabled = false }: InputChatProps) => {
 
     const [selectedModel] = useAtom(selectedModelAtom)
+    const [isLoadingModel] = useAtom(isLoadingModelAtom)
     const [messageText, setMessageText] = useState('')
     
     const handleSendMessage = () => {
@@ -47,13 +49,24 @@ export const InputChat = ({ variant = 'default', onSendMessage, disabled = false
                 
                 {/* bottom area */}
                 <div className="absolute left-4 bottom-4 flex items-center space-x-4">
-                    <div className="bg-gray-100 px-3 py-1 rounded-full">
+                    <div className="bg-gray-100 px-3 py-1 rounded-full relative overflow-hidden">
                         <div className="flex items-center space-x-2">
                             <BlurOnOutlined className="text-gray-500"/>
                             <span className="text-xs text-gray-600">
                                 {selectedModel ? selectedModel.name : "Cap model seleccionat"}
                             </span>
                         </div>
+                        
+                        {isLoadingModel && (
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-200">
+                                <div 
+                                    className="h-full bg-blue-500"
+                                    style={{
+                                        animation: `progress ${getEstimatedLoadTime(selectedModel)}s ease-out forwards`
+                                    }}
+                                ></div>
+                            </div>
+                        )}
                     </div>
                 </div>
                 
