@@ -8,16 +8,9 @@ export const ChatInterface = () => {
     const [documentPanelOpen, setDocumentPanelOpen] = useState(false)
     const currentConversation = useAtomValue(currentConversationAtom)
     const isSaving = useAtomValue(isSavingConversationAtom)
-    const [, sendUserMessage] = useAtom(sendUserMessageAtom)
 
     const toggleDocumentPanel = () => {
         setDocumentPanelOpen(!documentPanelOpen)
-    }
-
-    const handleSendMessage = async (messageContent: string) => {
-        if (messageContent.trim()) {
-            await sendUserMessage(messageContent)
-        }
     }
 
     return (
@@ -30,10 +23,7 @@ export const ChatInterface = () => {
                 />
                 <ConversationArea />
                 {currentConversation && (
-                    <InputChat 
-                        onSendMessage={handleSendMessage}
-                        disabled={isSaving}
-                    />
+                    <InputChat />
                 )}
             </div>
             {documentPanelOpen && (
