@@ -1,6 +1,6 @@
 import { FloatingModal } from "../ui/FloatingModal"
 import { useAtom } from 'jotai'
-import { availableModelsAtom, loadAvailableModelsAtom, selectModelAtom } from '../../stores/models'
+import { availableModelsAtom, fetchAvailableModelsAtom, selectModelAtom, activateModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
 import { useEffect, useState } from 'react'
 import { Model } from '@shared/types'
 
@@ -19,24 +19,31 @@ export const ModelSelector = ({
 }: ModelSelectorProps) => {
 
     const [availableModels] = useAtom(availableModelsAtom)
-    const [, loadModels] = useAtom(loadAvailableModelsAtom)
+    const [, fetchModels] = useAtom(fetchAvailableModelsAtom)
     const [, selectModel] = useAtom(selectModelAtom)
+    const [, activateModel] = useAtom(activateModelAtom)
+    const [, setIsLoadingModel] = useAtom(isLoadingModelAtom)
+    const [loadedModels] = useAtom(loadedModelsAtom)
 
     const [isLoading, setIsLoading] = useState(false)
 
     useEffect(() => {
         if (isOpen) {
             setIsLoading(true)
-            loadModels().finally(() => setIsLoading(false))
+            fetchModels().finally(() => setIsLoading(false))
         }
-    }, [isOpen, loadModels])
+    }, [isOpen, fetchModels])
 
     const handleModelSelect = async (model: Model) => {
         try {
+            setIsLoadingModel(true)
             await selectModel(model)
+            await activateModel(model.id)
             onClose()
         } catch (error) {
             console.error('Error selecting model:', error)
+        } finally {
+            setIsLoadingModel(false)
         }
     }
 
@@ -66,9 +73,14 @@ export const ModelSelector = ({
                         >
                             <div className="flex items-center space-x-2">
                                 <div className="flex flex-col">
+                                    <div className="flex items-center space-x-2">
                                     <span className={`text-xs text-gray-700 ${selectedModel?.id === model.id && 'font-medium'}`}>
                                         {model.name}
                                     </span>
+                                    {loadedModels.includes(model.id) && (
+                                        <span className="w-2 h-2 bg-blue-700 rounded-lg"></span>
+                                    )}
+                                    </div>
                                     {model.size && (
                                         <span className="text-xs text-gray-500">
                                             {model.size} GB

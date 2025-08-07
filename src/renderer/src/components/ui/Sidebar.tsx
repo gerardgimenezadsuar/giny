@@ -1,6 +1,6 @@
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
 import { useAtom, useAtomValue } from 'jotai'
-import { currentConversationAtom, conversationsIndexAtom, loadConversationAtom, createConversationAtom } from '../../stores/conversations'
+import { currentConversationAtom, conversationsIndexAtom, loadConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
 import { InputSearch } from './InputSearc'
 import { ModelSelector } from "../modals/ModelSelector"
@@ -14,18 +14,15 @@ interface SidebarProps {
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
     const conversations = useAtomValue(conversationsIndexAtom)
-    // const [currentConversation, setCurrentConversation] = useAtom(currentConversationAtom)
+    const [, setCurrentConversation] = useAtom(currentConversationAtom)
     const [selectedModel] = useAtom(selectedModelAtom)
-    const [, createConversation] = useAtom(createConversationAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
     
     const [modalOpen, setModalOpen] = useState(false)
     const buttonRef = useRef<HTMLButtonElement>(null)
 
     const handleNewConversation = () => {
-        if (selectedModel) {
-            createConversation("Nova conversa", selectedModel.id)
-        }
+        setCurrentConversation(null)
     }
 
     return (

@@ -227,16 +227,15 @@ export const sendUserMessageAtom = atom(
     null,
     async (get, set, messageContent: string) => {
         try {
-            const currentConversation = get(currentConversationAtom)
+            let currentConversation = get(currentConversationAtom)
             const selectedModel = get(selectedModelAtom)
-            
-            if (!currentConversation) {
-                console.error('No conversation selected')
-                return null
-            }
+
             if (!selectedModel) {
                 console.error('No model selected')
                 return null
+            }
+            if (!currentConversation) {
+                currentConversation = await set(createConversationAtom, messageContent, selectedModel.id)
             }
             
             const userMessage = {

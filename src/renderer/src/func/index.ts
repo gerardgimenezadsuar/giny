@@ -8,3 +8,13 @@ export const getCpuColor = (usagePercentage: number): string => {
         return 'text-red-600'
     }
 }
+
+export const getEstimatedLoadTime = (model: any) => {
+    if (!model?.size) return 3
+    const sizeInGB = parseFloat(model.size)
+    
+    if (sizeInGB < 1) return 1.5
+    if (sizeInGB < 3) return 3
+    if (sizeInGB < 7) return 5
+    return 7
+}
