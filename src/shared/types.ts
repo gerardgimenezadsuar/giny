@@ -48,6 +48,7 @@ export interface Conversation {
     modelId: string
     createdAt: string
     updatedAt: string
+    isPinned?: boolean
 }
 
 export interface ConversationSummary {
@@ -58,6 +59,7 @@ export interface ConversationSummary {
     modelId: string
     createdAt: string
     updatedAt: string
+    isPinned?: boolean
 }
 
 export interface ConversationIndex {

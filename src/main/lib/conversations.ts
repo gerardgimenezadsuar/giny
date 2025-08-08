@@ -27,7 +27,8 @@ export const createConversation = async (
             messages: [],
             modelId,
             createdAt: now,
-            updatedAt: now
+            updatedAt: now,
+            isPinned: false
         }
         
         // save conversation file
@@ -160,7 +161,8 @@ const addConversationToIndex = async (conversation: Conversation): Promise<void>
             messageCount: conversation.messages.length,
             modelId: conversation.modelId,
             createdAt: conversation.createdAt,
-            updatedAt: conversation.updatedAt
+            updatedAt: conversation.updatedAt,
+            isPinned: conversation.isPinned
         }
         
         index.conversations.unshift(summary) // add to beginning
@@ -197,7 +199,8 @@ const updateConversationInIndex = async (conversation: Conversation): Promise<vo
                 messageCount: conversation.messages.length,
                 modelId: conversation.modelId,
                 createdAt: conversation.createdAt,
-                updatedAt: conversation.updatedAt
+                updatedAt: conversation.updatedAt,
+                isPinned: conversation.isPinned
             }
             
             // find and update existing conversation

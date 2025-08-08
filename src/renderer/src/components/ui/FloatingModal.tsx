@@ -1,20 +1,19 @@
 import { useEffect, useRef } from "react"
-import { CloseBtn } from "../buttons/CloseBtn"
 
 interface FloatingModalProps {
     isOpen: boolean
     onClose: () => void
-    title?: string
     children: React.ReactNode
     anchorElement?: HTMLElement | null
+    variant?: 'default' | 'compact'
 }
 
 export const FloatingModal = ({ 
     isOpen, 
     onClose,
-    title = "", 
     children,
-    anchorElement
+    anchorElement,
+    variant = "default"
 }: FloatingModalProps) => {
 
     const modalRef = useRef<HTMLDivElement>(null)
@@ -51,19 +50,17 @@ export const FloatingModal = ({
 
     return (
         <div className="fixed inset-0 z-50">
-            <div className="absolute inset-0 bg-black bg-opacity-20" />
+            <div className="absolute inset-0 bg-black bg-opacity-10" />
             <div 
                 ref={modalRef}
-                className="absolute bg-white rounded-lg shadow-lg min-w-[180px] max-w-[280px]"
+                className={`absolute bg-white rounded-sm shadow-lg border border-gray-200 ${
+                    variant === 'compact' 
+                        ? 'min-w-[120px] max-w-[150px]' 
+                        : 'min-w-[180px] max-w-[280px]'
+                }`}
                 style={position}
             >
-                {title && (
-                    <div className="flex items-center justify-between p-3">
-                        <span className="text-sm font-medium text-gray-600">{title}</span>
-                        <CloseBtn onClick={onClose}/>
-                    </div>
-                )}
-                <div className="px-3 pb-3 text-sm text-gray-600">
+                <div className={`${variant === 'compact' ? 'px-1 py-1' : 'px-2 py-2'} text-sm text-gray-600`}>
                     {children}
                 </div>
             </div>
