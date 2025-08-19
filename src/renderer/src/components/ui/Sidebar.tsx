@@ -15,6 +15,7 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
+    const [currentConversation] = useAtom(currentConversationAtom)
     const [, setCurrentConversation] = useAtom(currentConversationAtom)
     const [selectedModel] = useAtom(selectedModelAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
@@ -116,7 +117,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     <div className="pb-4">
                         <ChatList
                             isSelected={(conversationId: string) => 
-                                chatOptionsModalOpen && selectedConversationForOptions?.id === conversationId
+                                currentConversation?.id === conversationId
                             }
                             onSelect={loadConversation}
                             onOpenOptions={handleOpenOptions}
