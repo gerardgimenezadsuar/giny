@@ -8,6 +8,7 @@ interface ChatListProps {
     isSelected: (conversationId: string) => boolean
     onSelect: (conversationId: string) => void
     onOpenOptions: (conversation: ConversationSummary, event: React.MouseEvent) => void
+    searchFilter?: string
 }
 
 const SectionHeader = ({ title }: { title: string }) => (
@@ -58,20 +59,28 @@ const ChatItem = ({
 export const ChatList = ({ 
     isSelected, 
     onSelect, 
-    onOpenOptions
+    onOpenOptions,
+    searchFilter = ''
 }: ChatListProps) => {
 
     const conversations = useAtomValue(conversationsIndexAtom)
     
-    if (conversations.length === 0) {
+    // Filter conversations based on search term
+    const filteredConversations = conversations.filter(conversation =>
+        conversation.title.toLowerCase().includes(searchFilter.toLowerCase())
+    )
+    
+    if (filteredConversations.length === 0) {
         return (
             <div className="px-4 py-8 text-center">
-                <p className="text-xs text-gray-500">No hi ha converses</p>
+                <p className="text-xs text-gray-500">
+                    {searchFilter ? 'No s\'han trobat converses' : 'No hi ha converses'}
+                </p>
             </div>
         )
     }
 
-    const sortedConversations = conversations.sort((a, b) => {
+    const sortedConversations = filteredConversations.sort((a, b) => {
         // pinned conversations first
         if (a.isPinned && !b.isPinned) return -1
         if (!a.isPinned && b.isPinned) return 1

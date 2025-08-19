@@ -24,6 +24,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [modalModelsOpen, setModalModelsOpen] = useState(false)
     const [chatOptionsModalOpen, setChatOptionsModalOpen] = useState(false)
     const [selectedConversationForOptions, setSelectedConversationForOptions] = useState<ConversationSummary | null>(null)
+    const [searchFilter, setSearchFilter] = useState('')
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -111,7 +112,10 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             {isOpen && (
                 <>
                 <div className="pt-2">
-                    <InputSearch/>
+                    <InputSearch
+                        value={searchFilter}
+                        onChange={setSearchFilter}
+                    />
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <div className="pb-4">
@@ -121,6 +125,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             }
                             onSelect={loadConversation}
                             onOpenOptions={handleOpenOptions}
+                            searchFilter={searchFilter}
                         />
                     </div>
                 </div>
