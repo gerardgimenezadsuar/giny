@@ -1,7 +1,7 @@
 import { FloatingModal } from '../ui/FloatingModal'
 import { ConversationSummary } from '@shared/types'
 import { useAtom } from 'jotai'
-import { pinConversationAtom } from '../../stores/conversations'
+import { pinConversationAtom, deleteConversationAtom } from '../../stores/conversations'
 
 
 interface ChatOptionsModalProps {
@@ -19,6 +19,7 @@ export const ChatOptionsModal = ({
 }: ChatOptionsModalProps) => {
 
     const [, pinConversation] = useAtom(pinConversationAtom)
+    const [, deleteConversation] = useAtom(deleteConversationAtom)
 
     const handlePinChat = async (conversation: ConversationSummary) => {
         const newPinStatus = !conversation.isPinned
@@ -32,7 +33,13 @@ export const ChatOptionsModal = ({
     }
 
     const handleDeleteChat = async (conversation: ConversationSummary) => {
-        console.log('Eliminar chat: ', conversation)
+        if (window.confirm('Estàs segur que vols eliminar la conversa?')) {
+            const success = await deleteConversation(conversation.id)
+            if (!success) {
+                console.error('Error eliminant la conversa')
+                alert('Hi ha hagut un error eliminant la conversa')
+            }
+        }
         onClose()
     }
 
