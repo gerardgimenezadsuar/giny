@@ -1,14 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { Conversation, Message, ModelConfig, InferenceResponse } from '@shared/types'
+import { Conversation, Message, ModelConfig, AppSettings } from '@shared/types'
+
 
 if (!process.contextIsolated) {
   throw new Error('Context isolation is not enabled')
 }
 
 try {
-  contextBridge.exposeInMainWorld('context', {
-    // TODO: add functions to expose to the renderer process
-  })
   contextBridge.exposeInMainWorld('system', {
     getUsage: () => ipcRenderer.invoke('getCpuUsage'),
     getRam: () => ipcRenderer.invoke('getRamInfo'),
@@ -30,6 +28,10 @@ try {
       ipcRenderer.invoke('addMessageToConversation', conversationId, message),
     delete: (id: string) => ipcRenderer.invoke('deleteConversation', id),
     loadIndex: () => ipcRenderer.invoke('loadConversationsIndex'),
+  })
+  contextBridge.exposeInMainWorld('settings', {
+    get: () => ipcRenderer.invoke('getSettings'),
+    update: (partial: Partial<AppSettings>) => ipcRenderer.invoke('updateSettings', partial)
   })
 } catch (error) {
   console.error(error)

@@ -22,8 +22,14 @@ export const ChatHeader = ({ documentPanelOpen, onToggleDocumentPanel }: HeaderC
                     </h1>
                 </div>
                 <button
+                    className="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 hover:text-gray-700 transition-all duration-200 flex items-center space-x-2"
+                    title="RAG Settings"
+                >
+                        <span>RAG</span>
+                </button>
+                <button
                     onClick={onToggleDocumentPanel}
-                    className="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 hover:text-gray-700 transition-all duration-200 flex items-center space-x-2 flex-shrink-0"
+                    className="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 hover:text-gray-700 transition-all duration-200 flex items-center space-x-2"
                 >
                     <span>{documentPanelOpen ? 'Ocultar Doc' : 'Mostrar Doc'}</span>
                 </button>

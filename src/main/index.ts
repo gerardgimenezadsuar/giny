@@ -18,7 +18,9 @@ import {
     loadModel,
     unloadModel,
     generateResponse,
-    getLoadedModels
+    getLoadedModels,
+    loadSettings,
+    updateSettings
 } from './lib'
 
 function createWindow(): void {
@@ -73,23 +75,22 @@ app.whenReady().then(async () => {
     // continue anyway, but log the error
   }
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
-
   // System info event handlers
   ipcMain.handle('getCpuUsage', () => getCpuUsage())
   ipcMain.handle('getRamInfo', () => getRamInfo())
   
-  // App event handlers
+  // Models event handlers
   ipcMain.handle('checkModels', () => checkModels())
   ipcMain.handle('getModels', () => getAvailableModels())
-
-  ipcMain.handle('loadModel', (_, modelId: string) => loadModel(modelId))
+  ipcMain.handle('getLoadedModels', () => getLoadedModels())
+  ipcMain.handle('loadModel', async (_, modelId: string) => {
+    const model = await loadModel(modelId)
+    return model
+  }) // TODO: Crear funció a part
   ipcMain.handle('unloadModel', (_, modelId: string) => unloadModel(modelId))
   ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
     generateResponse(modelId, prompt, config)
   )
-  ipcMain.handle('getLoadedModels', () => getLoadedModels())
 
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
@@ -102,6 +103,10 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
   ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
+
+  // Settings event handlers
+  ipcMain.handle('getSettings', () => loadSettings())
+  ipcMain.handle('updateSettings', (_evt, partial) => updateSettings(partial))
 
   createWindow()
 

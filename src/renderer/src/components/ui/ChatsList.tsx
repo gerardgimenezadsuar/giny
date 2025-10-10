@@ -65,7 +65,6 @@ export const ChatList = ({
 
     const conversations = useAtomValue(conversationsIndexAtom)
     
-    // Filter conversations based on search term
     const filteredConversations = conversations.filter(conversation =>
         conversation.title.toLowerCase().includes(searchFilter.toLowerCase())
     )

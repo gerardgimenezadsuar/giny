@@ -5,6 +5,10 @@ export interface IElectronAPI {
     getUsage: () => Promise<CpuUsage>
     getRam: () => Promise<RamInfo>
   }
+  settings: {
+    get: () => Promise<AppSettings>
+    update: (partial: Partial<AppSettings>) => Promise<AppSettings>
+  }
   models: {
     checkModels: () => Promise<boolean>
     getModels: () => Promise<Model[]>
@@ -27,6 +31,7 @@ export interface IElectronAPI {
 declare global {
   interface Window {
     system: IElectronAPI['system']
+    settings: IElectronAPI['settings']
     models: IElectronAPI['models']
     conversations: IElectronAPI['conversations']
   }

@@ -66,3 +66,9 @@ export interface ConversationIndex {
     conversations: ConversationSummary[]
     lastUpdated: string
 }
+
+// Settings types
+export interface AppSettings {
+    autoLoadOnStart?: boolean
+    selectedModelId?: string
+}
