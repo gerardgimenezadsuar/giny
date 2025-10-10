@@ -9,7 +9,7 @@ interface DocPanelProps {
 
 export const DocPanel = ({ onClose }: DocPanelProps) => {
     return (
-        <div className="w-1/3 border-l border-gray-200 flex flex-col bg-white">
+        <div className="w-2/5 border-l border-gray-200 flex flex-col bg-white">
             <div className="p-3 flex-shrink-0">
                 <div className="flex items-center justify-between">
                     <FileBtn />

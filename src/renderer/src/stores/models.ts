@@ -54,6 +54,7 @@ export const selectModelAtom = atom(
   async (_get, set, model: Model) => {
     try {
       set(selectedModelAtom, model)
+      try { await window.settings.update({ selectedModelId: model.id }) } catch (e) { console.error('Error persisting selectedModelId:', e) }
     } catch (error) {
       console.error('Error selecting model:', error)
     }

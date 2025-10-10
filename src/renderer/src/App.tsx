@@ -1,21 +1,42 @@
 import { useEffect } from 'react'
 import { useAtom } from 'jotai'
 import { AppRouter } from "@/components"
-import { checkModelsAtom } from '@/stores/models'
+import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { loadConversationsIndexAtom } from '@/stores/conversations'
 
 function App(): React.JSX.Element {
 
   const [, checkModels] = useAtom(checkModelsAtom)
   const [, loadConversations] = useAtom(loadConversationsIndexAtom)
+  const [, fetchModels] = useAtom(fetchAvailableModelsAtom)
+  const [, selectModel] = useAtom(selectModelAtom)
+  const [, refreshModelStatus] = useAtom(refreshModelStatusAtom)
+  const [, activateModel] = useAtom(activateModelAtom)
 
   useEffect(() => {
     const initializeApp = async () => {
       await checkModels()
+      await fetchModels()
       await loadConversations()
+
+      try {
+        const settings = await window.settings.get()
+        if (settings?.selectedModelId) {
+          const models = await window.models.getModels()
+          const selectedModel = models.find(m => m.id === settings.selectedModelId)
+          if (selectedModel) {
+            await selectModel(selectedModel)
+            try { await activateModel(selectedModel.id) } catch {
+              // TODO: Handle error
+            }
+          }
+        }
+      } catch (e) {}
+
+      await refreshModelStatus()
     }
     initializeApp()
-  }, [checkModels, loadConversations])
+  }, [checkModels, fetchModels, loadConversations, selectModel, refreshModelStatus, activateModel])
 
   return <AppRouter />
 }

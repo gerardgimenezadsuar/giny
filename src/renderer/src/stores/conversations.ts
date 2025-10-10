@@ -55,7 +55,8 @@ export const createConversationAtom = atom(
                 messageCount: 0,
                 modelId: newConversation.modelId,
                 createdAt: newConversation.createdAt,
-                updatedAt: newConversation.updatedAt
+                updatedAt: newConversation.updatedAt,
+                isPinned: newConversation.isPinned
             }
         
             set(conversationsIndexAtom, [newSummary, ...currentIndex])
@@ -221,7 +222,42 @@ export const updateConversationTitleAtom = atom(
             await set(saveConversationAtom, updatedConversation)
         }
     }
-) 
+)
+
+export const pinConversationAtom = atom(
+    null,
+    async (get, set, id: string, pin: boolean) => {
+        try {
+            const conversation = await window.conversations.load(id)
+            if (!conversation) {
+                console.error('Conversation not found for pinning:', id)
+                return false
+            }
+
+            const updatedConversation = { ...conversation, isPinned: pin }
+            const success = await window.conversations.save(updatedConversation)
+            
+            if (success) {
+                const current = get(currentConversationAtom)
+                if (current?.id === id) {
+                    set(currentConversationAtom, updatedConversation)
+                }
+                
+                const currentIndex = get(conversationsIndexAtom)
+                const updatedIndex = currentIndex.map(summary => 
+                    summary.id === id 
+                        ? { ...summary, isPinned: pin }
+                        : summary
+                )
+                set(conversationsIndexAtom, updatedIndex)
+            }
+            return success
+        } catch (error) {
+            console.error('Error pinning conversation:', error)
+            return false
+        }
+    }
+)
 
 export const sendUserMessageAtom = atom(
     null,

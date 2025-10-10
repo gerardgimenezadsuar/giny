@@ -1,4 +1,5 @@
 export * from './ConversationArea'
+export * from './ChatsList'
 export * from './DocPanel'
 export * from './ChatHeader'
 export * from './InfoHeader'

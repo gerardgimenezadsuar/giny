@@ -1,10 +1,12 @@
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
-import { useAtom, useAtomValue } from 'jotai'
-import { currentConversationAtom, conversationsIndexAtom, loadConversationAtom } from '../../stores/conversations'
+import { useAtom } from 'jotai'
+import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
 import { InputSearch } from './InputSearc'
-import { ModelSelector } from "../modals/ModelSelector"
+import { ModelSelector, ChatOptionsModal } from "../modals"
+import { ChatList } from './ChatsList'
 import { useRef, useState } from 'react'
+import { ConversationSummary } from '@shared/types'
 
 interface SidebarProps {
     isOpen: boolean
@@ -13,16 +15,35 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
-    const conversations = useAtomValue(conversationsIndexAtom)
+    const [currentConversation] = useAtom(currentConversationAtom)
     const [, setCurrentConversation] = useAtom(currentConversationAtom)
     const [selectedModel] = useAtom(selectedModelAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
+    const [, pinConversation] = useAtom(pinConversationAtom)
     
-    const [modalOpen, setModalOpen] = useState(false)
-    const buttonRef = useRef<HTMLButtonElement>(null)
+    const [modalModelsOpen, setModalModelsOpen] = useState(false)
+    const [chatOptionsModalOpen, setChatOptionsModalOpen] = useState(false)
+    const [selectedConversationForOptions, setSelectedConversationForOptions] = useState<ConversationSummary | null>(null)
+    const [searchFilter, setSearchFilter] = useState('')
+    const modelsRef = useRef<HTMLButtonElement>(null)
+    const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
 
     const handleNewConversation = () => {
         setCurrentConversation(null)
+    }
+
+    const handleOpenOptions = (conversation: ConversationSummary, event: React.MouseEvent) => {
+        event.stopPropagation()
+        setSelectedConversationForOptions(conversation)
+        setChatOptionsModalOpen(true)
+        // save button ref for modal position
+        chatOptionsButtonRef.current = event.currentTarget as HTMLButtonElement
+    }
+
+    const handlePinConversation = async (conversation: ConversationSummary) => {
+        const newPinStatus = !conversation.isPinned
+        await pinConversation(conversation.id, newPinStatus)
+        setChatOptionsModalOpen(false)
     }
 
     return (
@@ -64,9 +85,9 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     // TODO: Extreure com a component reutilitzabe de forma més eficient
                     <div className="bg-gray-100 px-3 py-1 rounded-full border border-gray-500 cursor-pointer hover:bg-gray-200 transition-colors">
                         <button 
-                            ref={buttonRef}
+                            ref={modelsRef}
                             className="flex items-center space-x-2 w-full"
-                            onClick={() => setModalOpen(true)}
+                            onClick={() => setModalModelsOpen(true)}
                         >
                             <BlurOnOutlined className="text-gray-500 w-4 h-4 flex-shrink-0"/>
                             <span className="text-xs text-gray-600 truncate flex-1">
@@ -78,9 +99,9 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 ) : (
                     <div className="flex justify-center">
                         <button 
-                            ref={buttonRef}
+                            ref={modelsRef}
                             className="p-1 hover:bg-gray-200 rounded-xl transition-colors"
-                            onClick={() => setModalOpen(true)}
+                            onClick={() => setModalModelsOpen(true)}
                         >
                             <BlurOnOutlined className="text-gray-500 w-5 h-5"/>
                         </button>
@@ -91,38 +112,40 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             {isOpen && (
                 <>
                 <div className="pt-2">
-                    <InputSearch/>
+                    <InputSearch
+                        value={searchFilter}
+                        onChange={setSearchFilter}
+                    />
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <div className="pb-4">
-                        {conversations.length === 0 ? (
-                            <div className="px-4 py-8 text-center">
-                                <p className="text-xs text-gray-500">No hi ha converses</p>
-                            </div>
-                        ) : (
-                            <div>
-                                {conversations.map((conversation) => (
-                                    <div
-                                        key={conversation.id}
-                                        onClick={() => loadConversation(conversation.id)}
-                                        className="flex items-center space-x-2 px-4 py-2.5 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2"
-                                    >
-                                        <span className="text-xs text-gray-700 truncate">{conversation.title}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                        <ChatList
+                            isSelected={(conversationId: string) => 
+                                currentConversation?.id === conversationId
+                            }
+                            onSelect={loadConversation}
+                            onOpenOptions={handleOpenOptions}
+                            searchFilter={searchFilter}
+                        />
                     </div>
                 </div>
                 </>
             )}
             
             <ModelSelector
-                isOpen={modalOpen}
-                onClose={() => setModalOpen(false)}
+                isOpen={modalModelsOpen}
+                onClose={() => setModalModelsOpen(false)}
                 selectedModel={selectedModel || undefined}
-                anchorElement={buttonRef.current}
+                anchorElement={modelsRef.current}
             />
+
+            <ChatOptionsModal
+                isOpen={chatOptionsModalOpen}
+                onClose={() => setChatOptionsModalOpen(false)}
+                conversation={selectedConversationForOptions}
+                anchorElement={chatOptionsButtonRef.current}
+            />
+
         </aside>
     )
 }

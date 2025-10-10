@@ -38,8 +38,8 @@ export const ModelSelector = ({
         try {
             setIsLoadingModel(true)
             await selectModel(model)
-            await activateModel(model.id)
             onClose()
+            await activateModel(model.id)
         } catch (error) {
             console.error('Error selecting model:', error)
         } finally {
@@ -51,7 +51,6 @@ export const ModelSelector = ({
         <FloatingModal
             isOpen={isOpen}
             onClose={onClose}
-            title="Seleccionar model"
             anchorElement={anchorElement}
         >
             <div className="space-y-1">

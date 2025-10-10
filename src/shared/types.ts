@@ -48,6 +48,7 @@ export interface Conversation {
     modelId: string
     createdAt: string
     updatedAt: string
+    isPinned?: boolean
 }
 
 export interface ConversationSummary {
@@ -58,9 +59,16 @@ export interface ConversationSummary {
     modelId: string
     createdAt: string
     updatedAt: string
+    isPinned?: boolean
 }
 
 export interface ConversationIndex {
     conversations: ConversationSummary[]
     lastUpdated: string
+}
+
+// Settings types
+export interface AppSettings {
+    autoLoadOnStart?: boolean
+    selectedModelId?: string
 }
