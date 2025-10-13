@@ -1,6 +1,8 @@
 import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message } from '@shared/types'
 import { selectedModelAtom } from './models'
+import { ragEnabledAtom } from './app'
+import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
 import { generateResponseAtom } from './models'
 
 
@@ -265,6 +267,7 @@ export const sendUserMessageAtom = atom(
         try {
             let currentConversation = get(currentConversationAtom)
             const selectedModel = get(selectedModelAtom)
+            const ragEnabled = get(ragEnabledAtom)
 
             if (!selectedModel) {
                 console.error('No model selected')
@@ -280,11 +283,37 @@ export const sendUserMessageAtom = atom(
                 modelId: selectedModel.id
             }
             
+            set(clearAgentStepsAtom)
+
             const updatedConversation = await set(addMessageToConversationAtom, currentConversation.id, userMessage)
             
             if (updatedConversation) {
                 try {
-                    const response = await set(generateResponseAtom, selectedModel.id, messageContent)
+                    // Optional RAG augmentation
+                    let finalPrompt = messageContent
+                    if (ragEnabled) {
+                        set(pushAgentStepAtom, { type: 'rag', message: 'Cercant context rellevant...', details: { step: 1 } })
+                        const apiKey = await window.api.getApiKey()
+                        const available = await window.rag.isAvailable()
+                        if (available && apiKey) {
+                            try {
+                                const results = await window.rag.search(messageContent, apiKey, 5)
+                                set(pushAgentStepAtom, { type: 'rag', message: `S\u2019han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath) } })
+                                if (results.length > 0) {
+                                    // Construir un bloque de contexto breve para el prompt
+                                    const contextPieces = results.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
+                                    finalPrompt = `Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\nPregunta: ${messageContent}`
+                                    set(pushAgentStepAtom, { type: 'processing', message: 'Afegint context al prompt', details: { step: 3 } })
+                                }
+                            } catch (e) {
+                                set(pushAgentStepAtom, { type: 'processing', message: 'Error cercant context, continuant sense RAG', details: { step: 2 } })
+                            }
+                        } else {
+                            set(pushAgentStepAtom, { type: 'processing', message: 'RAG no disponible o falta API key', details: { step: 1 } })
+                        }
+                    }
+
+                    const response = await set(generateResponseAtom, selectedModel.id, finalPrompt)
                     
                     const assistantMessage = {
                         role: 'assistant' as const,

@@ -2,7 +2,7 @@ import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowD
 import { useAtom } from 'jotai'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
-import { InputSearch } from './InputSearc'
+import { InputSearch } from './InputSearch'
 import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
 import { useRef, useState } from 'react'

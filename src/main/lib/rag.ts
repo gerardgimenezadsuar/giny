@@ -1,0 +1,117 @@
+import { app } from 'electron'
+import path from 'path'
+import { RagIndexResult, RagSearchResult, RagStats } from '@shared/types'
+
+
+type RagEngine = {
+  initialize(): void
+  indexFolder(folderPath: string, apiKey: string): Promise<RagIndexResult>
+  search(query: string, apiKey: string, topK?: number): Promise<RagSearchResult[]>
+  getStats(): RagStats
+  clear(): void
+}
+
+// Lazy load the Rust module
+let ragModule: { RagEngine: new (dbPath: string) => RagEngine } | null = null
+let ragEngine: RagEngine | null = null
+
+const loadRagModule = async () => {
+  if (ragModule) return ragModule
+
+  try {
+    // Resolve path dev vs production
+    if (app.isPackaged) {
+      // prod
+      const prodPath = path.join(process.resourcesPath, 'rust-rag')
+      try {
+        // loader NAPI index.js
+        ragModule = require(prodPath)
+        return ragModule
+      } catch (e) {
+        const prodIndex = path.join(prodPath, 'index.js')
+        ragModule = require(prodIndex)
+        return ragModule
+      }
+    } else {
+      // dev
+      ragModule = require('../../rust-rag')
+      return ragModule
+    }
+  } catch (error) {
+    console.error('Failed to load RAG module:', error)
+    throw new Error(
+      'RAG module not found. Please build the Rust module first: cd rust-rag && npm run build'
+    )
+  }
+}
+
+// TODO: Handle diferents entorns prod vs dev des del codi obert
+
+const getRagEngine = async (): Promise<RagEngine> => {
+  if (ragEngine) return ragEngine
+
+  const module = await loadRagModule()
+  const dbPath = path.join(app.getPath('userData'), 'rag.db')
+
+  if (!module || !module.RagEngine) {
+    throw new Error('RAG module loaded but RagEngine not found')
+  }
+  ragEngine = new module.RagEngine(dbPath)
+  ragEngine.initialize()
+
+  return ragEngine
+}
+
+export const indexFolder = async (
+  folderPath: string,
+  apiKey: string
+): Promise<RagIndexResult> => {
+  const engine = await getRagEngine()
+  return engine.indexFolder(folderPath, apiKey)
+}
+
+// Search and manipulateindexed content
+export const searchRag = async (
+  query: string,
+  apiKey: string,
+  topK: number = 5
+): Promise<RagSearchResult[]> => {
+  const engine = await getRagEngine()
+  return engine.search(query, apiKey, topK)
+}
+
+export const getRagStats = async (): Promise<RagStats> => {
+  const engine = await getRagEngine()
+  return Promise.resolve(engine.getStats())
+}
+
+export const clearRag = async (): Promise<void> => {
+  const engine = await getRagEngine()
+  engine.clear()
+}
+
+// format search results as context for LLM
+export const formatRagContext = (results: RagSearchResult[]): string => {
+  if (results.length === 0) {
+    return ''
+  }
+
+  let context = 'Relevant context from indexed documents:\n\n'
+
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i]
+    context += `[Document ${i + 1}: ${result.filePath} (similarity: ${result.similarity.toFixed(2)})]\n`
+    context += `${result.content}\n\n`
+  }
+
+  return context
+}
+
+export const isRagAvailable = async (): Promise<boolean> => {
+  try {
+    await loadRagModule()
+    return true
+  } catch {
+    return false
+  }
+}
