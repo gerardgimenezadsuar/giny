@@ -10,7 +10,7 @@ export const MODEL_DEFAULTS = {
 }
 
 export const MODEL_SETTINGS = {
-    contextSize: 4096,
+    contextSize: 16384,
     threads: 4,
     gpuLayers: 0
 }
