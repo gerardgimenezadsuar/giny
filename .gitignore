@@ -7,3 +7,19 @@ out
 
 models/
 *.gguf
+
+# Rust build artifacts
+rust-rag/target/
+rust-rag/Cargo.lock
+rust-rag/*.node
+rust-rag/*.d.ts
+rust-rag/index.js
+
+# RAG database (user data)
+*.db
+*.db-shm
+*.db-wal
+
+# Test files
+rust-rag/test.db
+test-docs/
