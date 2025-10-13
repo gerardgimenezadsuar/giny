@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -22,6 +22,12 @@ import {
     loadSettings,
     updateSettings
 } from './lib'
+import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag } from './lib/rag'
+import { config } from 'dotenv'
+
+
+// Load environment variables
+config()
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -103,6 +109,37 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
   ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
+
+  // RAG event handlers
+  ipcMain.handle('rag:isAvailable', () => isRagAvailable())
+  ipcMain.handle('rag:indexFolder', (_, folderPath: string, apiKey: string) =>
+    indexFolder(folderPath, apiKey)
+  )
+  ipcMain.handle('rag:search', (_, query: string, apiKey: string, topK?: number) =>
+    searchRag(query, apiKey, topK)
+  )
+  ipcMain.handle('rag:getStats', () => getRagStats())
+  ipcMain.handle('rag:clear', () => clearRag())
+
+  // Folder picker dialog
+  ipcMain.handle('rag:selectFolder', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory'],
+      title: 'Select folder to index for RAG',
+      buttonLabel: 'Index This Folder'
+    })
+
+    if (result.canceled) {
+      return null
+    }
+
+    return result.filePaths[0]
+  })
+
+  // Get API key from environment
+  ipcMain.handle('getApiKey', () => {
+    return process.env.OPENAI_API_KEY || null
+  })
 
   // Settings event handlers
   ipcMain.handle('getSettings', () => loadSettings())

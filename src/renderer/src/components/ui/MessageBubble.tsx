@@ -1,21 +1,24 @@
 import { BlurOnOutlined, Person } from '@mui/icons-material'
+import { Message } from '@shared/types'
+import { ToolHistory } from './ToolHistory'
 
 
 interface MessageBubbleProps {
-    message: {
-        id: string
-        role: 'user' | 'assistant'
-        content: string
-    }
+    message: Message
+    isLastAssistant?: boolean
+    showToolHistory?: boolean
 }
 
-export const MessageBubble = ({ message }: MessageBubbleProps) => {
+export const MessageBubble = ({ message, isLastAssistant = false, showToolHistory = false }: MessageBubbleProps) => {
 
     const isUser = message.role === 'user'
+    const isAssistant = message.role === 'assistant'
+
+    if (!isUser && !isAssistant) return null
     
     return (
         <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[75%] flex items-start gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
+            <div className={`max-w-[90%] flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'mr-11'}`}>
                 {/* avatar */}
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                     isUser 
@@ -38,6 +41,11 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
                     <p className="text-sm leading-relaxed whitespace-pre-wrap">
                         {message.content}
                     </p>
+                    {isAssistant && isLastAssistant && showToolHistory && (
+                        <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-2">
+                            <ToolHistory collapsible />
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

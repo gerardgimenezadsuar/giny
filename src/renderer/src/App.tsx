@@ -3,6 +3,7 @@ import { useAtom } from 'jotai'
 import { AppRouter } from "@/components"
 import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { loadConversationsIndexAtom } from '@/stores/conversations'
+import { isLoadingAtom } from '@/stores/app'
 
 function App(): React.JSX.Element {
 
@@ -12,6 +13,7 @@ function App(): React.JSX.Element {
   const [, selectModel] = useAtom(selectModelAtom)
   const [, refreshModelStatus] = useAtom(refreshModelStatusAtom)
   const [, activateModel] = useAtom(activateModelAtom)
+  const [, setAppLoading] = useAtom(isLoadingAtom)
 
   useEffect(() => {
     const initializeApp = async () => {
@@ -26,8 +28,19 @@ function App(): React.JSX.Element {
           const selectedModel = models.find(m => m.id === settings.selectedModelId)
           if (selectedModel) {
             await selectModel(selectedModel)
-            try { await activateModel(selectedModel.id) } catch {
+            try {
+              // keep loader while the model is not loaded
+              const loaded = await window.models.getLoadedModels()
+              const needsLoad = !loaded.includes(selectedModel.id)
+              if (needsLoad) setAppLoading(true)
+              try {
+                await activateModel(selectedModel.id)
+              } finally {
+                if (needsLoad) setAppLoading(false)
+              }
+            } catch {
               // TODO: Handle error
+              setAppLoading(false)
             }
           }
         }

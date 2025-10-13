@@ -1,11 +1,15 @@
-import { BlurOnOutlined } from "@mui/icons-material"
-import { useAtom } from 'jotai'
 import { useState } from 'react'
+import { useAtom } from 'jotai'
+
+import { BlurOnOutlined, Storage } from "@mui/icons-material"
+import { getEstimatedLoadTime } from "@renderer/func"
 import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
+import { sendUserMessageAtom } from "@renderer/stores/conversations"
+
 import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
-import { getEstimatedLoadTime } from "@renderer/func"
-import { sendUserMessageAtom } from "@renderer/stores/conversations"
+import { ragEnabledAtom } from '@renderer/stores/app'
+
 
 interface InputChatProps {
     variant?: 'default' | 'centered'
@@ -17,16 +21,18 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
     const [isLoadingModel] = useAtom(isLoadingModelAtom)
     const [loadedModels] = useAtom(loadedModelsAtom)
     const [, sendUserMessage] = useAtom(sendUserMessageAtom)
+    const [enableRag, setEnableRag] = useAtom(ragEnabledAtom)
+
     const [messageText, setMessageText] = useState('')
     
     const isModelReady = selectedModel && loadedModels.includes(selectedModel.id)
+    const isInputDisabled = !isModelReady
+    
     const getPlaceholder = () => {
         if (!selectedModel) return "Selecciona un model per començar..."
         if (isLoadingModel) return "Carregant model..."
         return "Escriu la teva pregunta..."
     }
-    
-    const isInputDisabled = !isModelReady
     
     const handleSendMessage = () => {
         if (messageText.trim() && isModelReady) {
@@ -81,6 +87,22 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                             </div>
                         )}
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setEnableRag(v => !v)}
+                        aria-pressed={enableRag}
+                        title="Toggle context from indexed documents"
+                        className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 ${
+                            enableRag
+                                ? 'bg-blue-50 border border-blue-200 text-blue-700'
+                                : 'bg-transparent border border-transparent text-gray-400 hover:bg-gray-100'
+                        }`}
+                    >
+                        <Storage fontSize="small" className={enableRag ? 'text-blue-600' : 'text-gray-400'} />
+                        {enableRag && (
+                            <span className="text-xs mx-2">Context</span>
+                        )}
+                    </button>
                 </div>
                 
                 {/* right icons */}

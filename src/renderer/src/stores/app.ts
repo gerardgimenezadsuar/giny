@@ -3,6 +3,7 @@ import { hasModelsAtom } from "./models"
 
 
 export const isLoadingAtom = atom(false)
+export const ragEnabledAtom = atom<boolean>(true)
 
 export const currentScreenAtom = atom((get) => {
 

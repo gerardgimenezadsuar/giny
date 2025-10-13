@@ -60,11 +60,11 @@ export const ChatList = ({
     isSelected, 
     onSelect, 
     onOpenOptions,
-    searchFilter = ''
+    searchFilter = '',
 }: ChatListProps) => {
 
     const conversations = useAtomValue(conversationsIndexAtom)
-    
+
     const filteredConversations = conversations.filter(conversation =>
         conversation.title.toLowerCase().includes(searchFilter.toLowerCase())
     )

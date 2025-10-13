@@ -8,6 +8,8 @@ out
 models/
 *.gguf
 
+.env
+
 # Rust build artifacts
 rust-rag/target/
 rust-rag/Cargo.lock

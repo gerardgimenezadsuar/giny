@@ -67,6 +67,63 @@ export interface ConversationIndex {
     lastUpdated: string
 }
 
+// Function Calling Types
+export interface FunctionCall {
+    name: string
+    arguments: string
+}
+
+export interface FunctionDefinition {
+    name: string
+    description: string
+    parameters: {
+        type: string
+        properties: Record<string, any>
+        required: string[]
+        additionalProperties?: boolean
+    }
+}
+
+export interface FunctionCallResult {
+    success: boolean
+    data?: any
+    error?: string
+}
+
+// RAG types
+export interface RagIndexResult {
+    totalFiles: number
+    totalChunks: number
+    failedFiles: string[]
+}
+
+export interface RagSearchResult {
+    content: string
+    filePath: string
+    chunkIndex: number
+    similarity: number
+}
+
+export interface RagStats {
+    totalChunks: number
+    totalFiles: number
+    indexedFolders: string[]
+}
+
+export interface RagConfig {
+    enabled: boolean
+    topK: number
+}
+
+// Agent status
+export interface AgentStatus {
+    type: 'rag' | 'function_call' | 'processing'
+    message: string
+    step?: number
+    totalSteps?: number
+    details?: any
+}
+
 // Settings types
 export interface AppSettings {
     autoLoadOnStart?: boolean
