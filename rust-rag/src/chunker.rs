@@ -26,51 +26,59 @@ pub fn chunk_text(text: &str, config: &ChunkerConfig) -> Vec<Chunk> {
         return vec![];
     }
 
+    let chars: Vec<char> = text.chars().collect();
+    let total_chars = chars.len();
+
+    if total_chars == 0 {
+        return vec![];
+    }
+
     let mut chunks = Vec::new();
-    let mut start = 0;
-    let text_len = text.len();
-    let mut chunk_index = 0;
+    let mut start = 0usize;
+    let mut chunk_index = 0usize;
 
-    while start < text_len {
-        let end = (start + config.chunk_size).min(text_len);
+    while start < total_chars {
+        let mut end = (start + config.chunk_size).min(total_chars);
 
-        // Extract the chunk
-        let mut chunk_text = &text[start..end];
+        if end < total_chars {
+            let mut search_start = start + config.chunk_size / 2;
+            if search_start >= end {
+                search_start = start;
+            }
 
-        // If we're not at the end and didn't break on a space, try to break at word boundary
-        if end < text_len {
-            if let Some(last_space) = chunk_text.rfind(char::is_whitespace) {
-                // Only break at word boundary if it's not too far back
-                if last_space > config.chunk_size / 2 {
-                    chunk_text = &chunk_text[..last_space];
+            for idx in (search_start..end).rev() {
+                if chars[idx].is_whitespace() {
+                    end = idx;
+                    break;
                 }
             }
         }
 
-        let chunk_content = chunk_text.trim().to_string();
+        if end <= start {
+            end = (start + config.chunk_size).min(total_chars);
+        }
 
-        // Only add non-empty chunks
-        if !chunk_content.is_empty() {
+        let chunk_string: String = chars[start..end].iter().collect();
+        let chunk_content = chunk_string;
+
+        if !chunk_content.trim().is_empty() {
             chunks.push(Chunk {
-                content: chunk_content,
+                content: chunk_content.trim().to_string(),
                 index: chunk_index,
             });
             chunk_index += 1;
         }
 
-        // Move start position with overlap
-        let actual_chunk_len = chunk_text.len();
-        start += actual_chunk_len.saturating_sub(config.chunk_overlap);
-
-        // Ensure we make progress
-        if start <= chunks.last().map(|_| start).unwrap_or(0) {
-            start = (start + actual_chunk_len).min(text_len);
+        let actual_len = end.saturating_sub(start);
+        if actual_len == 0 {
+            start += 1;
+            continue;
         }
 
-        // Break if we're not making progress
-        if start >= text_len || actual_chunk_len == 0 {
-            break;
-        }
+        let advance = actual_len.saturating_sub(config.chunk_overlap);
+        let advance = if advance == 0 { actual_len } else { advance };
+
+        start = (start + advance).min(total_chars);
     }
 
     chunks

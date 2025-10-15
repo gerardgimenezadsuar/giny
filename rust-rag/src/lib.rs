@@ -7,6 +7,8 @@ mod types;
 
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
+use std::any::Any;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 
 #[napi]
 pub struct RagEngine {
@@ -91,20 +93,34 @@ impl Task for IndexFolderTask {
     type JsValue = IndexResult;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        let runtime = tokio::runtime::Runtime::new()
-            .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let runtime = tokio::runtime::Runtime::new()
+                .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
 
-        runtime.block_on(async {
-            let result = indexer::index_folder(&self.db_path, &self.folder_path, &self.api_key, None)
-                .await
-                .map_err(|e| Error::from_reason(format!("Failed to index folder: {}", e)))?;
+            runtime.block_on(async {
+                let result = indexer::index_folder(&self.db_path, &self.folder_path, &self.api_key, None)
+                    .await
+                    .map_err(|e| Error::from_reason(format!("Failed to index folder: {}", e)))?;
 
-            Ok(IndexResult {
-                total_files: result.total_files,
-                total_chunks: result.total_chunks,
-                failed_files: result.failed_files,
+                Ok(IndexResult {
+                    total_files: result.total_files,
+                    total_chunks: result.total_chunks,
+                    failed_files: result.failed_files,
+                })
             })
-        })
+        }));
+
+        match result {
+            Ok(inner) => inner,
+            Err(panic) => {
+                let message = format_panic_reason(panic);
+                eprintln!("[RAG] Panic while indexing: {}", message);
+                Err(Error::from_reason(format!(
+                    "RAG indexing failed due to internal panic: {}",
+                    message
+                )))
+            }
+        }
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -126,24 +142,38 @@ impl Task for SearchTask {
     type JsValue = Vec<SearchResult>;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        let runtime = tokio::runtime::Runtime::new()
-            .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let runtime = tokio::runtime::Runtime::new()
+                .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
 
-        runtime.block_on(async {
-            let results = retriever::search(&self.db_path, &self.query, &self.api_key, self.top_k)
-                .await
-                .map_err(|e| Error::from_reason(format!("Failed to search: {}", e)))?;
+            runtime.block_on(async {
+                let results = retriever::search(&self.db_path, &self.query, &self.api_key, self.top_k)
+                    .await
+                    .map_err(|e| Error::from_reason(format!("Failed to search: {}", e)))?;
 
-            Ok(results
-                .into_iter()
-                .map(|r| SearchResult {
-                    content: r.content,
-                    file_path: r.file_path,
-                    chunk_index: r.chunk_index,
-                    similarity: r.similarity as f64,
-                })
-                .collect())
-        })
+                Ok(results
+                    .into_iter()
+                    .map(|r| SearchResult {
+                        content: r.content,
+                        file_path: r.file_path,
+                        chunk_index: r.chunk_index,
+                        similarity: r.similarity as f64,
+                    })
+                    .collect())
+            })
+        }));
+
+        match result {
+            Ok(inner) => inner,
+            Err(panic) => {
+                let message = format_panic_reason(panic);
+                eprintln!("[RAG] Panic while searching: {}", message);
+                Err(Error::from_reason(format!(
+                    "RAG search failed due to internal panic: {}",
+                    message
+                )))
+            }
+        }
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -171,4 +201,14 @@ pub struct Stats {
     pub total_chunks: u32,
     pub total_files: u32,
     pub indexed_folders: Vec<String>,
+}
+
+fn format_panic_reason(panic: Box<dyn Any + Send>) -> String {
+    if let Some(msg) = panic.downcast_ref::<&str>() {
+        msg.to_string()
+    } else if let Some(msg) = panic.downcast_ref::<String>() {
+        msg.clone()
+    } else {
+        "unknown panic".to_string()
+    }
 }

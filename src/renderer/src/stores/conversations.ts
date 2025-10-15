@@ -26,7 +26,7 @@ const getValidConversations = (conversations: ConversationSummary[]) =>
 
 export const loadConversationsIndexAtom = atom(
     null,
-    async (get, set) => {
+    async (_get, set) => {
         try {
             set(isLoadingConversationsAtom, true)
             const conversations = await window.conversations.loadIndex()
@@ -76,7 +76,7 @@ export const createConversationAtom = atom(
 
 export const loadConversationAtom = atom(
     null,
-    async (get, set, id: string) => {
+    async (_get, set, id: string) => {
         try {
             set(isLoadingConversationAtom, true)
             const conversation = await window.conversations.load(id)
@@ -209,7 +209,7 @@ export const deleteConversationAtom = atom(
 
 export const clearCurrentConversationAtom = atom(
     null,
-    (get, set) => {
+    (_get, set) => {
         set(currentConversationAtom, null)
     }
 )
@@ -300,7 +300,7 @@ export const sendUserMessageAtom = atom(
                                 const results = await window.rag.search(messageContent, apiKey, 5)
                                 set(pushAgentStepAtom, { type: 'rag', message: `S\u2019han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath) } })
                                 if (results.length > 0) {
-                                    // Construir un bloque de contexto breve para el prompt
+                                    // Construir bloc context pel prompt
                                     const contextPieces = results.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
                                     finalPrompt = `Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\nPregunta: ${messageContent}`
                                     set(pushAgentStepAtom, { type: 'processing', message: 'Afegint context al prompt', details: { step: 3 } })
