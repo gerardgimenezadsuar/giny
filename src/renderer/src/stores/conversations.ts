@@ -302,7 +302,7 @@ export const sendUserMessageAtom = atom(
                                 if (results.length > 0) {
                                     // Construir bloc context pel prompt
                                     const contextPieces = results.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
-                                    finalPrompt = `Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\nPregunta: ${messageContent}`
+                                    finalPrompt = `Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\nPregunta: ${messageContent}\n\nIf the response includes a table, ensure it is given in Markdown format.`
                                     set(pushAgentStepAtom, { type: 'processing', message: 'Afegint context al prompt', details: { step: 3 } })
                                 }
                             } catch (e) {

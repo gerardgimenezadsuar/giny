@@ -17,7 +17,7 @@ export const InfoHeader = () => {
     const ramPercentage = ramInfo && ramInfo.total > 0 ? Math.round((ramInfo.used / ramInfo.total) * 100) : 0
 
     return (
-        <div className="p-3 bg-gray-50 border-b border-gray-100">
+        <div className="py-3 cursor-pointer bg-gray-50 hover:bg-gray-200 transition-colors">
             <div className="flex items-center text-xs">
                 <div className="flex-1 flex justify-center">
                     <div className="flex items-center space-x-4 md:space-x-6">
