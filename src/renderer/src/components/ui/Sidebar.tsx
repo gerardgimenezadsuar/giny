@@ -1,12 +1,14 @@
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
+import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
+
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings } from '@mui/icons-material'
+import { ConversationSummary } from '@shared/types'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
+
 import { InputSearch } from './InputSearch'
 import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
-import { useRef, useState } from 'react'
-import { ConversationSummary } from '@shared/types'
 
 interface SidebarProps {
     isOpen: boolean
@@ -48,7 +50,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
     return (
         <aside className={`
-            h-full bg-gray-100 text-gray-800 transition-all duration-300 ease-in-out border-r border-gray-200
+            h-full bg-gray-100 text-gray-800 transition-all duration-300 ease-in-out border-r border-gray-200 flex flex-col
             ${isOpen ? 'w-[250px]' : 'w-[80px]'}
         `}>
             <div className="flex items-center justify-between p-4">
@@ -103,7 +105,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             className="p-1 hover:bg-gray-200 rounded-xl transition-colors"
                             onClick={() => setModalModelsOpen(true)}
                         >
-                            <BlurOnOutlined className="text-gray-500 w-5 h-5"/>
+                            <BlurOnOutlined className="text-gray-500"/>
                         </button>
                     </div>
                 )}
@@ -132,6 +134,18 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </>
             )}
             
+            {/* Bottom settings button */}
+            <div className={`mt-auto p-2 ${!isOpen && 'flex justify-center'}`}>
+                <button
+                    onClick={() => {/* TODO: funcionalitat settings */}}
+                    className={`p-2 transition-colors hover:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    aria-label="Configuració"
+                >
+                    <Settings className="text-gray-500" fontSize="small"/>
+                    {isOpen && "Configuració"}
+                </button>
+            </div>
+
             <ModelSelector
                 isOpen={modalModelsOpen}
                 onClose={() => setModalModelsOpen(false)}
