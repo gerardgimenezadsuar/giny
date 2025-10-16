@@ -9,6 +9,7 @@ models/
 *.gguf
 
 .env
+.lock
 
 # Rust build artifacts
 rust-rag/target/
