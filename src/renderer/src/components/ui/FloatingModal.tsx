@@ -6,6 +6,7 @@ interface FloatingModalProps {
     children: React.ReactNode
     anchorElement?: HTMLElement | null
     variant?: 'default' | 'compact'
+    placement?: 'bottom' | 'right'
 }
 
 export const FloatingModal = ({ 
@@ -13,7 +14,8 @@ export const FloatingModal = ({
     onClose,
     children,
     anchorElement,
-    variant = "default"
+    variant = "default",
+    placement = 'bottom'
 }: FloatingModalProps) => {
 
     const modalRef = useRef<HTMLDivElement>(null)
@@ -43,15 +45,26 @@ export const FloatingModal = ({
         const windowWidth = window.innerWidth
         const modalWidth = variant === 'compact' ? 150 : 400
 
-        // Calculate left position to prevent overflow
-        let left = rect.left
-        if (left + modalWidth > windowWidth) {
-            left = rect.right - modalWidth
-        }
-
-        return {
-            top: `${rect.bottom + 8}px`,
-            left: `${left}px`
+        if (placement === 'right') {
+            // right anchor placement
+            let left = rect.right + 8
+            if (left + modalWidth > windowWidth) {
+                left = rect.left - modalWidth - 8
+            }
+            return {
+                top: `${rect.top}px`,
+                left: `${left}px`
+            }
+        } else {
+            // bottom placement (default)
+            let left = rect.left
+            if (left + modalWidth > windowWidth) {
+                left = rect.right - modalWidth
+            }
+            return {
+                top: `${rect.bottom + 8}px`,
+                left: `${left}px`
+            }
         }
     }
 

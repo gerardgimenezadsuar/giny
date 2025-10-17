@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
 
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings } from '@mui/icons-material'
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
 import { ConversationSummary } from '@shared/types'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
@@ -9,6 +9,8 @@ import { selectedModelAtom } from '../../stores/models'
 import { InputSearch } from './InputSearch'
 import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
+import { FloatingModal } from './FloatingModal'
+import { RagSettings } from './RagSettings'
 
 interface SidebarProps {
     isOpen: boolean
@@ -29,6 +31,8 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [searchFilter, setSearchFilter] = useState('')
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
+    const [ragSettingsOpen, setRagSettingsOpen] = useState(false)
+    const [ragButtonRef, setRagButtonRef] = useState<HTMLButtonElement | null>(null)
 
     const handleNewConversation = () => {
         setCurrentConversation(null)
@@ -79,6 +83,18 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 >
                     <AddCircleOutline className="w-4 h-4 mr-2" />
                     {isOpen && "Nova Conversa"}
+                </button>
+            </div>
+
+            <div className={`px-4 pb-4 ${!isOpen && 'flex justify-center'}`}>
+                <button
+                    ref={setRagButtonRef}
+                    onClick={() => setRagSettingsOpen(v => !v)}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    aria-pressed={ragSettingsOpen}
+                >
+                    <Storage className="text-gray-500" fontSize="small"/>
+                    {isOpen && <span>Indexar documents</span>}
                 </button>
             </div>
             
@@ -159,6 +175,16 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 conversation={selectedConversationForOptions}
                 anchorElement={chatOptionsButtonRef.current}
             />
+
+            <FloatingModal
+                isOpen={ragSettingsOpen}
+                onClose={() => setRagSettingsOpen(false)}
+                anchorElement={ragButtonRef as unknown as HTMLElement | null}
+                variant="default"
+                placement="right"
+            >
+                <RagSettings />
+            </FloatingModal>
 
         </aside>
     )
