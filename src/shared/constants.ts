@@ -16,3 +16,8 @@ export const MODEL_SETTINGS = {
 }
 
 export const MEMORY_LIMITS = 2
+
+export const MAIN_VIEWS = {
+    main: 'main',
+    settings: 'settings',
+}

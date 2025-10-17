@@ -1,5 +1,6 @@
 import { atom } from 'jotai';
 import { hasModelsAtom } from "./models"
+import { MAIN_VIEWS } from '@shared/constants';
 
 
 export const isLoadingAtom = atom(false)
@@ -15,3 +16,6 @@ export const currentScreenAtom = atom((get) => {
     if (hasModels === true) return 'main'
     return 'loading'
 })
+
+export type MainView = typeof MAIN_VIEWS[keyof typeof MAIN_VIEWS]
+export const mainViewAtom = atom<MainView>(MAIN_VIEWS.main)

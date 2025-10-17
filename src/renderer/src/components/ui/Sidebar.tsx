@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
 
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
+import { mainViewAtom } from '@/stores/app'
 import { ConversationSummary } from '@shared/types'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
@@ -11,6 +12,7 @@ import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
 import { FloatingModal } from './FloatingModal'
 import { RagSettings } from './RagSettings'
+import { MAIN_VIEWS } from '@shared/constants'
 
 interface SidebarProps {
     isOpen: boolean
@@ -33,9 +35,16 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
     const [ragSettingsOpen, setRagSettingsOpen] = useState(false)
     const [ragButtonRef, setRagButtonRef] = useState<HTMLButtonElement | null>(null)
+    const [mainView, setMainView] = useAtom(mainViewAtom)
 
     const handleNewConversation = () => {
+        setMainView(MAIN_VIEWS.main) // switch in case settings view is open
         setCurrentConversation(null)
+    }
+
+    const handleSelectConversation = async (conversationId: string) => {
+        await loadConversation(conversationId)
+        mainView !== MAIN_VIEWS.main && setMainView(MAIN_VIEWS.main)
     }
 
     const handleOpenOptions = (conversation: ConversationSummary, event: React.MouseEvent) => {
@@ -141,7 +150,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             isSelected={(conversationId: string) => 
                                 currentConversation?.id === conversationId
                             }
-                            onSelect={loadConversation}
+                            onSelect={handleSelectConversation}
                             onOpenOptions={handleOpenOptions}
                             searchFilter={searchFilter}
                         />
@@ -153,9 +162,10 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             {/* Bottom settings button */}
             <div className={`mt-auto p-2 ${!isOpen && 'flex justify-center'}`}>
                 <button
-                    onClick={() => {/* TODO: funcionalitat settings */}}
-                    className={`p-2 transition-colors hover:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    onClick={() => setMainView(MAIN_VIEWS.settings)}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
                     aria-label="Configuració"
+                    aria-pressed={mainView === MAIN_VIEWS.settings}
                 >
                     <Settings className="text-gray-500" fontSize="small"/>
                     {isOpen && "Configuració"}
