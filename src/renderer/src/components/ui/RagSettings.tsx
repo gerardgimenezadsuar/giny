@@ -52,7 +52,7 @@ export const RagSettings = () => {
 
       const apiKey = await window.api.getApiKey()
       if (!apiKey) {
-        throw new Error('OpenAI API key not configured. Please add OPENAI_API_KEY to your .env file')
+        throw new Error('OpenAI API key not configured. Please set it in the General Settings tab.')
       }
 
       const result = await window.rag.indexFolder(folderPath, apiKey)

@@ -4,7 +4,7 @@ import { MAIN_VIEWS } from '@shared/constants';
 
 
 export const isLoadingAtom = atom(false)
-export const ragEnabledAtom = atom<boolean>(true)
+export const ragEnabledAtom = atom<boolean>(false)
 
 export const currentScreenAtom = atom((get) => {
 

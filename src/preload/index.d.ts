@@ -3,6 +3,7 @@ import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, M
 export interface IElectronAPI {
   api: {
     getApiKey: () => Promise<string | null>
+    setApiKey: (apiKey: string) => Promise<boolean>
   }
   system: {
     getUsage: () => Promise<CpuUsage>

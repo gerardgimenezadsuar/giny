@@ -9,6 +9,7 @@ if (!process.contextIsolated) {
 try {
   contextBridge.exposeInMainWorld('api', {
     getApiKey: () => ipcRenderer.invoke('getApiKey'),
+    setApiKey: (apiKey: string) => ipcRenderer.invoke('setApiKey', apiKey),
   })
   contextBridge.exposeInMainWorld('system', {
     getUsage: () => ipcRenderer.invoke('getCpuUsage'),

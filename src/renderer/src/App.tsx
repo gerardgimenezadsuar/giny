@@ -3,7 +3,7 @@ import { useAtom } from 'jotai'
 import { AppRouter } from "@/components"
 import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { loadConversationsIndexAtom } from '@/stores/conversations'
-import { isLoadingAtom } from '@/stores/app'
+import { isLoadingAtom, ragEnabledAtom } from '@/stores/app'
 
 function App(): React.JSX.Element {
 
@@ -14,6 +14,7 @@ function App(): React.JSX.Element {
   const [, refreshModelStatus] = useAtom(refreshModelStatusAtom)
   const [, activateModel] = useAtom(activateModelAtom)
   const [, setAppLoading] = useAtom(isLoadingAtom)
+  const [, setRagEnabled] = useAtom(ragEnabledAtom)
 
   useEffect(() => {
     const initializeApp = async () => {
@@ -23,6 +24,9 @@ function App(): React.JSX.Element {
 
       try {
         const settings = await window.settings.get()
+        if (settings?.ragContextEnabled !== undefined) {
+          setRagEnabled(settings.ragContextEnabled)
+        }
         if (settings?.selectedModelId) {
           const models = await window.models.getModels()
           const selectedModel = models.find(m => m.id === settings.selectedModelId)

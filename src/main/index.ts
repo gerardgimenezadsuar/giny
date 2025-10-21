@@ -20,14 +20,12 @@ import {
     generateResponse,
     getLoadedModels,
     loadSettings,
-    updateSettings
+    updateSettings,
+    getSecureApiKey,
+    setSecureApiKey
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag } from './lib/rag'
-import { config } from 'dotenv'
 
-
-// Load environment variables
-config()
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -137,9 +135,10 @@ app.whenReady().then(async () => {
   })
 
   // Get API key from environment
-  ipcMain.handle('getApiKey', () => {
-    return process.env.OPENAI_API_KEY || null
-  })
+  ipcMain.handle('getApiKey', async () => getSecureApiKey())
+
+  // Save API key securely
+  ipcMain.handle('setApiKey', async (_evt, apiKey: string) => setSecureApiKey(apiKey))
 
   // Settings event handlers
   ipcMain.handle('getSettings', () => loadSettings())

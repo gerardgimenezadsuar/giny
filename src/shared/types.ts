@@ -128,4 +128,5 @@ export interface AgentStatus {
 export interface AppSettings {
     autoLoadOnStart?: boolean
     selectedModelId?: string
+    ragContextEnabled?: boolean
 }
