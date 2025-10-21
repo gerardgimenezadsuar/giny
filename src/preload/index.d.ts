@@ -49,6 +49,7 @@ export interface IElectronAPI {
     search: (query: string, apiKey: string, topK?: number) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
+    listFiles: () => Promise<string[]>
   }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void

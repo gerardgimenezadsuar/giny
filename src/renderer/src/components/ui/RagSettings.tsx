@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { useSetAtom } from 'jotai'
+import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
 import { RagStats } from '@shared/types'
 
 
@@ -9,6 +11,8 @@ export const RagSettings = () => {
   const [indexingStatus, setIndexingStatus] = useState('')
   const [isAvailable, setIsAvailable] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const setRagFiles = useSetAtom(ragFilesAtom)
+  const triggerFetchFiles = useSetAtom(fetchRagFilesAtom)
 
   useEffect(() => {
     checkAvailability()
@@ -63,6 +67,8 @@ export const RagSettings = () => {
       }
 
       await loadStats()
+      setRagFiles(null)
+      triggerFetchFiles()
       setTimeout(() => {
         setIndexingStatus('')
       }, 3000)
@@ -85,6 +91,8 @@ export const RagSettings = () => {
       setError(null)
       await window.rag.clear()
       await loadStats()
+      setRagFiles(null)
+      triggerFetchFiles()
     } catch (err) {
       console.error('Error clearing data:', err)
       setError(err instanceof Error ? err.message : 'Failed to clear data')

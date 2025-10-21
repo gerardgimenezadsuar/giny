@@ -9,6 +9,7 @@ type RagEngine = {
   search(query: string, apiKey: string, topK?: number): Promise<RagSearchResult[]>
   getStats(): RagStats
   clear(): void
+  listFiles(): Promise<string[]>
 }
 
 // Lazy load the Rust module
@@ -88,6 +89,11 @@ export const getRagStats = async (): Promise<RagStats> => {
 export const clearRag = async (): Promise<void> => {
   const engine = await getRagEngine()
   engine.clear()
+}
+
+export const listRagFiles = async (): Promise<string[]> => {
+  const engine = await getRagEngine()
+  return engine.listFiles()
 }
 
 // format search results as context for LLM

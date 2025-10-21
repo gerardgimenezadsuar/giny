@@ -42,6 +42,7 @@ try {
       ipcRenderer.invoke('rag:search', query, apiKey, topK),
     getStats: () => ipcRenderer.invoke('rag:getStats'),
     clear: () => ipcRenderer.invoke('rag:clear'),
+    listFiles: () => ipcRenderer.invoke('rag:listFiles'),
   })
   contextBridge.exposeInMainWorld('settings', {
     get: () => ipcRenderer.invoke('getSettings'),

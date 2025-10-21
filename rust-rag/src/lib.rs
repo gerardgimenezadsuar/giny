@@ -72,6 +72,12 @@ impl RagEngine {
         })
     }
 
+    /// List indexed files
+    #[napi(ts_return_type = "Promise<string[]>")]
+    pub fn list_files(&self) -> AsyncTask<ListFilesTask> {
+        AsyncTask::new(ListFilesTask { db_path: self.db_path.clone() })
+    }
+
     /// Clear all indexed data
     #[napi]
     pub fn clear(&self) -> Result<()> {
@@ -80,7 +86,6 @@ impl RagEngine {
     }
 }
 
-// Async task for indexing
 pub struct IndexFolderTask {
     db_path: String,
     folder_path: String,
@@ -128,7 +133,6 @@ impl Task for IndexFolderTask {
     }
 }
 
-// Async task for searching
 pub struct SearchTask {
     db_path: String,
     query: String,
@@ -170,6 +174,39 @@ impl Task for SearchTask {
                 eprintln!("[RAG] Panic while searching: {}", message);
                 Err(Error::from_reason(format!(
                     "RAG search failed due to internal panic: {}",
+                    message
+                )))
+            }
+        }
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+pub struct ListFilesTask {
+    db_path: String,
+}
+
+#[napi]
+impl Task for ListFilesTask {
+    type Output = Vec<String>;
+    type JsValue = Vec<String>;
+
+    fn compute(&mut self) -> Result<Self::Output> {
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            database::list_files(&self.db_path)
+                .map_err(|e| Error::from_reason(format!("Failed to list files: {}", e)))
+        }));
+
+        match result {
+            Ok(inner) => inner,
+            Err(panic) => {
+                let message = format_panic_reason(panic);
+                eprintln!("[RAG] Panic while listing files: {}", message);
+                Err(Error::from_reason(format!(
+                    "RAG list files failed due to internal panic: {}",
                     message
                 )))
             }
