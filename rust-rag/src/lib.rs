@@ -84,6 +84,13 @@ impl RagEngine {
         database::clear_db(&self.db_path)
             .map_err(|e| Error::from_reason(format!("Failed to clear database: {}", e)))
     }
+
+    /// Delete a single file from the index
+    #[napi]
+    pub fn delete_file(&self, file_path: String) -> Result<()> {
+        database::delete_file(&self.db_path, &file_path)
+            .map_err(|e| Error::from_reason(format!("Failed to delete file: {}", e)))
+    }
 }
 
 pub struct IndexFolderTask {

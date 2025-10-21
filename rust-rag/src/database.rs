@@ -230,6 +230,26 @@ pub fn clear_db(db_path: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Delete a single file
+pub fn delete_file(db_path: &str, file_path: &str) -> Result<(), String> {
+    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+
+    // remove chunks for this file
+    conn.execute(
+        "DELETE FROM chunks WHERE file_path = ?1",
+        params![file_path],
+    )
+    .map_err(|e| e.to_string())?;
+
+    conn.execute(
+        "DELETE FROM files WHERE file_path = ?1",
+        params![file_path],
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
 // Helper functions for embedding serialization
 
 fn embedding_to_bytes(embedding: &[f32]) -> Vec<u8> {

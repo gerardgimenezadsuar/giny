@@ -43,10 +43,14 @@ try {
     getStats: () => ipcRenderer.invoke('rag:getStats'),
     clear: () => ipcRenderer.invoke('rag:clear'),
     listFiles: () => ipcRenderer.invoke('rag:listFiles'),
+    deleteFile: (filePath: string) => ipcRenderer.invoke('rag:deleteFile', filePath),
   })
   contextBridge.exposeInMainWorld('settings', {
     get: () => ipcRenderer.invoke('getSettings'),
     update: (partial: Partial<AppSettings>) => ipcRenderer.invoke('updateSettings', partial)
+  })
+  contextBridge.exposeInMainWorld('files', {
+    openPath: (filePath: string) => ipcRenderer.invoke('files:openPath', filePath),
   })
 } catch (error) {
   console.error(error)

@@ -24,7 +24,7 @@ import {
     getSecureApiKey,
     setSecureApiKey
 } from './lib'
-import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles } from './lib/rag'
+import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile } from './lib/rag'
 
 
 function createWindow(): void {
@@ -119,6 +119,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())
   ipcMain.handle('rag:listFiles', () => listRagFiles())
+  ipcMain.handle('rag:deleteFile', (_evt, filePath: string) => deleteRagFile(filePath))
 
   // Folder picker dialog
   ipcMain.handle('rag:selectFolder', async () => {
@@ -144,6 +145,9 @@ app.whenReady().then(async () => {
   // Settings event handlers
   ipcMain.handle('getSettings', () => loadSettings())
   ipcMain.handle('updateSettings', (_evt, partial) => updateSettings(partial))
+
+  // Files helpers
+  ipcMain.handle('files:openPath', (_evt, filePath: string) => shell.openPath(filePath))
 
   createWindow()
 

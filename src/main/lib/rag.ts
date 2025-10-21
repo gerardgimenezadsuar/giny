@@ -10,6 +10,7 @@ type RagEngine = {
   getStats(): RagStats
   clear(): void
   listFiles(): Promise<string[]>
+  deleteFile(filePath: string): void
 }
 
 // Lazy load the Rust module
@@ -94,6 +95,11 @@ export const clearRag = async (): Promise<void> => {
 export const listRagFiles = async (): Promise<string[]> => {
   const engine = await getRagEngine()
   return engine.listFiles()
+}
+
+export const deleteRagFile = async (filePath: string): Promise<void> => {
+  const engine = await getRagEngine()
+  engine.deleteFile(filePath)
 }
 
 // format search results as context for LLM

@@ -50,6 +50,10 @@ export interface IElectronAPI {
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
     listFiles: () => Promise<string[]>
+    deleteFile: (filePath: string) => Promise<void>
+  }
+  files: {
+    openPath: (filePath: string) => Promise<string>
   }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void
@@ -67,6 +71,7 @@ declare global {
     conversations: IElectronAPI['conversations']
     toolActivity: IElectronAPI['toolActivity']
     rag: IElectronAPI['rag']
+    files: IElectronAPI['files']
     agent: IElectronAPI['agent']
   }
 }
