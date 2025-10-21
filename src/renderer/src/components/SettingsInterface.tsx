@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { GeneralSettings } from './settings/GeneralSettings'
+import { CapacitySettings } from './settings/CapacitySettings'
+import { ModelsSettings } from './settings/ModelsSettings'
 
 
 const TABS = [
@@ -19,9 +21,9 @@ export const SettingsInterface = () => {
             case 0:
                 return <GeneralSettings />
             case 1:
-                return <p>Models</p>
+                return <ModelsSettings />
             case 2:
-                return <p>Capacitat</p>
+                return <CapacitySettings />
         }
     }
     
