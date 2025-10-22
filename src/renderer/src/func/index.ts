@@ -18,3 +18,12 @@ export const getEstimatedLoadTime = (model: any) => {
     if (sizeInGB < 7) return 5
     return 7
 }
+
+// docs paths
+export const compactDir = (dir: string): string => {
+    if (!dir) return ''
+    const parts = dir.split(/[\/\\]/).filter(Boolean)
+    if (parts.length <= 2) return dir
+    const lastTwo = parts.slice(-2).join('/')
+    return `…/${lastTwo}/`
+}

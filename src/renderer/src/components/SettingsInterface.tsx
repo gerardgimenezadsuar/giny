@@ -43,13 +43,12 @@ export const SettingsInterface = () => {
                                     aria-selected={isActive}
                                     aria-controls={`settings-panel-${tab.id}`}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`py-1 text-sm font-medium transition-colors ${isActive ? 'text-blue-700' : 'text-gray-500 hover:text-gray-900'} pl-2 pr-2 first:pl-0`}
+                                    className={`relative py-1 text-sm font-medium transition-colors pl-2 pr-2 first:pl-0
+                                        after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-0.5 after:bg-blue-600 after:rounded-full after:w-full after:origin-center after:transition-transform after:duration-200 after:ease-out
+                                        ${isActive ? 'text-blue-700 after:scale-x-100 after:opacity-100' : 'text-gray-500 hover:text-gray-900 after:scale-x-0 after:opacity-0'}`}
                                     aria-pressed={isActive}
                                 >
-                                    <div className="flex flex-col items-center">
-                                        <span className="px-1">{tab.title}</span>
-                                        <span className={`mt-1 h-0.5 rounded-full bg-blue-600 w-full transform transition-transform duration-200 ease-out origin-center ${isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`} />
-                                    </div>
+                                    {tab.title}
                                 </button>
                             )
                         })}
