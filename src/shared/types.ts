@@ -115,6 +115,12 @@ export interface RagConfig {
     topK: number
 }
 
+// RAG files
+export interface RagFileInfo {
+    path: string
+    size: number | null
+}
+
 // Agent status
 export interface AgentStatus {
     type: 'rag' | 'function_call' | 'processing'

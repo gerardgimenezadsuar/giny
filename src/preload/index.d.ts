@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo } from '@shared/types'
 
 export interface IElectronAPI {
   api: {
@@ -49,11 +49,12 @@ export interface IElectronAPI {
     search: (query: string, apiKey: string, topK?: number) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
-    listFiles: () => Promise<string[]>
+    listFiles: () => Promise<RagFileInfo[]>
     deleteFile: (filePath: string) => Promise<void>
   }
   files: {
     openPath: (filePath: string) => Promise<string>
+    showInFolder: (filePath: string) => Promise<void>
   }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void

@@ -148,6 +148,7 @@ app.whenReady().then(async () => {
 
   // Files helpers
   ipcMain.handle('files:openPath', (_evt, filePath: string) => shell.openPath(filePath))
+  ipcMain.handle('files:showInFolder', (_evt, filePath: string) => shell.showItemInFolder(filePath))
 
   createWindow()
 

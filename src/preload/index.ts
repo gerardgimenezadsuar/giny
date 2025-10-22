@@ -51,6 +51,7 @@ try {
   })
   contextBridge.exposeInMainWorld('files', {
     openPath: (filePath: string) => ipcRenderer.invoke('files:openPath', filePath),
+    showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
   })
 } catch (error) {
   console.error(error)

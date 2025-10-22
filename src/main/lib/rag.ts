@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import path from 'path'
-import { RagIndexResult, RagSearchResult, RagStats } from '@shared/types'
+import { RagIndexResult, RagSearchResult, RagStats, RagFileInfo } from '@shared/types'
 
 
 type RagEngine = {
@@ -92,9 +92,20 @@ export const clearRag = async (): Promise<void> => {
   engine.clear()
 }
 
-export const listRagFiles = async (): Promise<string[]> => {
+export const listRagFiles = async (): Promise<RagFileInfo[]> => {
   const engine = await getRagEngine()
-  return engine.listFiles()
+  const files = await engine.listFiles()
+  const fs = await import('fs/promises')
+  const results: RagFileInfo[] = []
+  for (const filePath of files) {
+    try {
+      const stat = await fs.stat(filePath)
+      results.push({ path: filePath, size: stat.size })
+    } catch {
+      results.push({ path: filePath, size: null })
+    }
+  }
+  return results
 }
 
 export const deleteRagFile = async (filePath: string): Promise<void> => {

@@ -1,6 +1,7 @@
 import { atom } from 'jotai'
+import { RagFileInfo } from '@shared/types'
 
-export const ragFilesAtom = atom<string[] | null>(null)
+export const ragFilesAtom = atom<RagFileInfo[] | null>(null)
 export const ragLoadingAtom = atom<boolean>(false)
 export const ragErrorAtom = atom<string | null>(null)
 
