@@ -1,5 +1,5 @@
 export * from './ConversationArea'
-export * from './DocPanel'
+export * from '../panel/DocPanel'
 export * from './ChatHeader'
 export * from './InfoHeader'
 export * from './InputChat'

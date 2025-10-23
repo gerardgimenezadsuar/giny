@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Close } from '@mui/icons-material'
-import { IndexedDocsList } from '../panel/IndexedDocsList'
+import { IndexedDocsList } from './IndexedDocsList'
 
 interface DocPanelProps {
     onClose: () => void;
@@ -10,7 +10,8 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
 
     const TABS = [
         { id: 0, title: 'Documents' },
-        { id: 1, title: 'Cites' },
+        { id: 1, title: 'Indexar' },
+        { id: 2, title: 'Cites' },
     ] as const
     type TabId = typeof TABS[number]['id']
 
