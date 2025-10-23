@@ -1,6 +1,6 @@
 use crate::chunker::{chunk_text, extract_text_from_file, ChunkerConfig};
 use crate::database::{insert_chunk, mark_file_indexed, mark_folder_indexed};
-use crate::embeddings::EmbeddingClient;
+use crate::search_index::SearchIndexer;
 use std::fs;
 use std::path::Path;
 use walkdir::WalkDir;
@@ -28,8 +28,12 @@ pub async fn index_folder(
         return Err(format!("Path is not a directory: {:?}", folder_path));
     }
 
-    let embedding_client = EmbeddingClient::new(api_key.to_string())?;
+    if !api_key.trim().is_empty() {
+        println!("[RAG] Semantic embeddings are temporarily disabled; ignoring provided API key.");
+    }
+
     let chunker_config = ChunkerConfig::default();
+    let mut search_indexer = SearchIndexer::new(db_path)?;
 
     let mut total_files = 0u32;
     let mut total_chunks = 0u32;
@@ -44,25 +48,32 @@ pub async fn index_folder(
         .filter(|e| !should_ignore_file(e.path()))
         .collect();
 
-    println!("[RAG] Found {} files to index in {:?}", files.len(), folder_path);
+    println!(
+        "[RAG] Found {} files to index in {:?}",
+        files.len(),
+        folder_path
+    );
 
     for (file_idx, entry) in files.iter().enumerate() {
         let file_path = entry.path();
         let file_path_str = file_path.to_string_lossy().to_string();
 
-        println!("[RAG] [{}/{}] Processing: {}", file_idx + 1, files.len(), file_path_str);
+        println!(
+            "[RAG] [{}/{}] Processing: {}",
+            file_idx + 1,
+            files.len(),
+            file_path_str
+        );
 
-        match process_file(&embedding_client, db_path, file_path, &chunker_config).await {
+        match process_file(&mut search_indexer, db_path, file_path, &chunker_config).await {
             Ok(chunk_count) => {
                 total_files += 1;
                 total_chunks += chunk_count;
                 println!("[RAG]   ✓ Created {} chunks", chunk_count);
 
-                if let Err(e) = mark_file_indexed(
-                    db_path,
-                    &file_path_str,
-                    &folder_path.to_string_lossy(),
-                ) {
+                if let Err(e) =
+                    mark_file_indexed(db_path, &file_path_str, &folder_path.to_string_lossy())
+                {
                     eprintln!("[RAG]   ⚠ Warning: Failed to mark file as indexed: {}", e);
                 }
             }
@@ -73,7 +84,12 @@ pub async fn index_folder(
         }
     }
 
-    println!("[RAG] Indexing complete: {} files, {} chunks", total_files, total_chunks);
+    search_indexer.commit()?;
+
+    println!(
+        "[RAG] Indexing complete: {} files, {} chunks",
+        total_files, total_chunks
+    );
 
     // Mark folder as indexed
     mark_folder_indexed(db_path, &folder_path.to_string_lossy())?;
@@ -87,7 +103,7 @@ pub async fn index_folder(
 
 /// Process a single file
 async fn process_file(
-    embedding_client: &EmbeddingClient,
+    search_indexer: &mut SearchIndexer,
     db_path: &str,
     file_path: &Path,
     chunker_config: &ChunkerConfig,
@@ -95,8 +111,10 @@ async fn process_file(
     // Read file content
     let content = fs::read(file_path).map_err(|e| format!("Failed to read file: {}", e))?;
 
+    let file_path_str = file_path.to_string_lossy().to_string();
+
     // Extract text based on file type
-    let text = extract_text_from_file(&file_path.to_string_lossy(), &content)?;
+    let text = extract_text_from_file(&file_path_str, &content)?;
 
     // Skip empty files
     if text.trim().is_empty() {
@@ -110,24 +128,19 @@ async fn process_file(
         return Ok(0);
     }
 
-    // Prepare texts for embedding
-    let chunk_texts: Vec<String> = chunks.iter().map(|c| c.content.clone()).collect();
+    // Remove existing index entries for this file before adding updated chunks
+    search_indexer.remove_file_documents(&file_path_str);
 
-    // Generate embeddings in batch
-    let embeddings = embedding_client
-        .generate_embeddings_batch(&chunk_texts)
-        .await?;
-
-    // Store chunks with embeddings
-    let file_path_str = file_path.to_string_lossy().to_string();
-    for (chunk, embedding) in chunks.iter().zip(embeddings.iter()) {
+    for chunk in &chunks {
         insert_chunk(
             db_path,
             &chunk.content,
             &file_path_str,
             chunk.index as u32,
-            embedding,
+            None,
         )?;
+
+        search_indexer.add_chunk(&file_path_str, chunk.index as u32, &chunk.content)?;
     }
 
     Ok(chunks.len() as u32)
@@ -169,9 +182,9 @@ fn should_ignore_file(path: &Path) -> bool {
     if let Some(ext) = path.extension() {
         let ext_str = ext.to_string_lossy().to_lowercase();
         let ignore_extensions = [
-            "exe", "dll", "so", "dylib", "bin", "dat", "db", "sqlite", "jpg", "jpeg", "png",
-            "gif", "bmp", "ico", "svg", "mp3", "mp4", "wav", "avi", "mov", "zip",
-            "tar", "gz", "rar", "7z", "woff", "woff2", "ttf", "eot", "lock",
+            "exe", "dll", "so", "dylib", "bin", "dat", "db", "sqlite", "jpg", "jpeg", "png", "gif",
+            "bmp", "ico", "svg", "mp3", "mp4", "wav", "avi", "mov", "zip", "tar", "gz", "rar",
+            "7z", "woff", "woff2", "ttf", "eot", "lock",
         ];
 
         if ignore_extensions.contains(&ext_str.as_ref()) {
@@ -188,7 +201,9 @@ mod tests {
 
     #[test]
     fn test_should_ignore_file() {
-        assert!(should_ignore_file(Path::new("node_modules/package/index.js")));
+        assert!(should_ignore_file(Path::new(
+            "node_modules/package/index.js"
+        )));
         assert!(should_ignore_file(Path::new(".git/config")));
         assert!(should_ignore_file(Path::new("image.png")));
         assert!(should_ignore_file(Path::new(".hidden")));

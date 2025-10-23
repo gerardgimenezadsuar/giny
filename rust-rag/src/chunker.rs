@@ -9,7 +9,7 @@ pub struct ChunkerConfig {
 impl Default for ChunkerConfig {
     fn default() -> Self {
         Self {
-            chunk_size: 2048,  // ~512 tokens (average 4 chars per token)
+            chunk_size: 2048,   // ~512 tokens (average 4 chars per token)
             chunk_overlap: 200, // ~50 tokens overlap
         }
     }
@@ -95,10 +95,9 @@ pub fn extract_text_from_file(file_path: &str, content: &[u8]) -> Result<String,
 
     match extension.as_str() {
         "txt" | "md" | "json" | "js" | "ts" | "tsx" | "jsx" | "rs" | "py" | "java" | "c"
-        | "cpp" | "h" | "hpp" | "go" | "rb" | "php" | "css" | "html" | "xml" | "yaml"
-        | "yml" | "toml" | "sh" | "bash" | "sql" | "r" | "swift" | "kt" | "scala" => {
-            String::from_utf8(content.to_vec())
-                .map_err(|e| format!("Invalid UTF-8 in file: {}", e))
+        | "cpp" | "h" | "hpp" | "go" | "rb" | "php" | "css" | "html" | "xml" | "yaml" | "yml"
+        | "toml" | "sh" | "bash" | "sql" | "r" | "swift" | "kt" | "scala" => {
+            String::from_utf8(content.to_vec()).map_err(|e| format!("Invalid UTF-8 in file: {}", e))
         }
         "pdf" => extract_text_from_pdf(content),
         "docx" => extract_text_from_docx(content),
@@ -108,9 +107,6 @@ pub fn extract_text_from_file(file_path: &str, content: &[u8]) -> Result<String,
 
 /// Extract text from PDF file
 fn extract_text_from_pdf(content: &[u8]) -> Result<String, String> {
-    use std::io::Cursor;
-
-    let cursor = Cursor::new(content);
     pdf_extract::extract_text_from_mem(content)
         .map_err(|e| format!("Failed to extract text from PDF: {}", e))
 }
@@ -119,8 +115,7 @@ fn extract_text_from_pdf(content: &[u8]) -> Result<String, String> {
 fn extract_text_from_docx(content: &[u8]) -> Result<String, String> {
     use docx_rs::*;
 
-    let docx = read_docx(content)
-        .map_err(|e| format!("Failed to read DOCX file: {}", e))?;
+    let docx = read_docx(content).map_err(|e| format!("Failed to read DOCX file: {}", e))?;
 
     let mut text = String::new();
 

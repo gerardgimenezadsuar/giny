@@ -48,7 +48,10 @@ impl EmbeddingClient {
     }
 
     /// Generate embeddings for a batch of texts
-    pub async fn generate_embeddings_batch(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
+    pub async fn generate_embeddings_batch(
+        &self,
+        texts: &[String],
+    ) -> Result<Vec<Vec<f32>>, String> {
         if texts.is_empty() {
             return Ok(vec![]);
         }
@@ -78,10 +81,7 @@ impl EmbeddingClient {
                     .text()
                     .await
                     .unwrap_or_else(|_| "Unknown error".to_string());
-                return Err(format!(
-                    "OpenAI API error ({}): {}",
-                    status, error_text
-                ));
+                return Err(format!("OpenAI API error ({}): {}", status, error_text));
             }
 
             let embedding_response: EmbeddingResponse = response
@@ -137,10 +137,7 @@ mod tests {
         let api_key = std::env::var("OPENAI_API_KEY").expect("OPENAI_API_KEY not set");
         let client = EmbeddingClient::new(api_key).unwrap();
 
-        let embedding = client
-            .generate_embedding("Hello, world!")
-            .await
-            .unwrap();
+        let embedding = client.generate_embedding("Hello, world!").await.unwrap();
 
         assert_eq!(embedding.len(), 1536); // text-embedding-3-small dimension
         assert!(embedding.iter().any(|&x| x != 0.0));
