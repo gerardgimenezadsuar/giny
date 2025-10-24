@@ -1,13 +1,13 @@
-import { useState } from "react"
 import { useAtom, useAtomValue } from 'jotai'
 import { ChatHeader, ConversationArea, InputChat, DocPanel, InfoHeader } from "@/components/ui"
-import { currentConversationAtom, sendUserMessageAtom, isSavingConversationAtom } from '@/stores/conversations'
+import { currentConversationAtom } from '@/stores/conversations'
+import { docPanelOpenAtom } from '@renderer/stores/app'
+
 
 export const ChatInterface = () => {
 
-    const [documentPanelOpen, setDocumentPanelOpen] = useState(false)
+    const [documentPanelOpen, setDocumentPanelOpen] = useAtom(docPanelOpenAtom)
     const currentConversation = useAtomValue(currentConversationAtom)
-    const isSaving = useAtomValue(isSavingConversationAtom)
 
     const toggleDocumentPanel = () => {
         setDocumentPanelOpen(!documentPanelOpen)

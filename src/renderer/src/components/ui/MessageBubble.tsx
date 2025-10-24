@@ -1,19 +1,25 @@
+import React from 'react'
 import { BlurOnOutlined, Person } from '@mui/icons-material'
 import { Message } from '@shared/types'
-import { ToolHistory } from './ToolHistory'
+
+import { MarkdownResponse, containsMarkdown } from './MarkdownResponse'
+import { AgentStepsMessage } from './AgentStepsMessage'
 
 
 interface MessageBubbleProps {
     message: Message
     isLastAssistant?: boolean
-    showToolHistory?: boolean
 }
 
-export const MessageBubble = ({ message, isLastAssistant = false, showToolHistory = false }: MessageBubbleProps) => {
+export const MessageBubble = React.memo(({ message, isLastAssistant = false }: MessageBubbleProps) => {
 
     const isUser = message.role === 'user'
-    const isAssistant = message.role === 'assistant'
 
+    if (!message.content || message.content.trim() === '') {
+        return null
+    }
+
+    const isAssistant = message.role === 'assistant'
     if (!isUser && !isAssistant) return null
     
     return (
@@ -22,8 +28,8 @@ export const MessageBubble = ({ message, isLastAssistant = false, showToolHistor
                 {/* avatar */}
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                     isUser 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-200 text-gray-600'
+                        ? 'bg-blue-700 text-white' 
+                        : 'text-gray-600'
                 }`}>
                     {isUser ? (
                         <Person className="w-4 h-4" />
@@ -33,21 +39,25 @@ export const MessageBubble = ({ message, isLastAssistant = false, showToolHistor
                 </div>
                 
                 {/* message content */}
-                <div className={`px-4 py-3 rounded-2xl ${
+                <div className={`text-sm leading-relaxed ${
                     isUser 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-100 text-gray-800'
+                        ? 'px-4 py-3 rounded-2xl bg-blue-700 text-white' 
+                        : 'text-gray-800'
                 }`}>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                        {message.content}
-                    </p>
-                    {isAssistant && isLastAssistant && showToolHistory && (
-                        <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-2">
-                            <ToolHistory collapsible />
+                    {isAssistant && containsMarkdown(message.content) ? (
+                        <MarkdownResponse content={message.content} variant={isUser ? 'user' : 'assistant'} />
+                    ) : (
+                        <p className="whitespace-pre-wrap">
+                            {message.content}
+                        </p>
+                    )}
+                    {isLastAssistant && isAssistant && message.context && (
+                        <div className="mt-2">
+                            <AgentStepsMessage contextFiles={message.context.files} />
                         </div>
                     )}
                 </div>
             </div>
         </div>
     )
-} 
+})

@@ -1,11 +1,13 @@
 import { join } from 'path'
 import { getAppPaths, readJsonFile, writeJsonFile, fileExists } from './fileSystem'
 import { AppSettings } from '@shared/types'
+import keytar from 'keytar'
 
 
 const DEFAULT_SETTINGS: AppSettings = {
     autoLoadOnStart: true,
     selectedModelId: undefined,
+    ragContextEnabled: false,
 }
 
 const getSettingsPath = (): string => {
@@ -43,4 +45,27 @@ export const updateSettings = async (partial: Partial<AppSettings>): Promise<App
     const updated: AppSettings = { ...current, ...partial }
     await saveSettings(updated)
     return updated
+}
+
+// API key storage keytar
+const KEYTAR_SERVICE = 'xat-admin-cat'
+const KEYTAR_ACCOUNT = 'default'
+
+export const getSecureApiKey = async (): Promise<string | null> => {
+    try {
+        const value = await keytar.getPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT)
+        return value ?? null
+    } catch {
+        return null
+    }
+}
+
+export const setSecureApiKey = async (apiKey: string): Promise<boolean> => {
+    if (!apiKey || typeof apiKey !== 'string') return false
+    try {
+        await keytar.setPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT, apiKey)
+        return true
+    } catch {
+        return false
+    }
 }

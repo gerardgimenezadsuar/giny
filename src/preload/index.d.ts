@@ -1,8 +1,9 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo } from '@shared/types'
 
 export interface IElectronAPI {
   api: {
     getApiKey: () => Promise<string | null>
+    setApiKey: (apiKey: string) => Promise<boolean>
   }
   system: {
     getUsage: () => Promise<CpuUsage>
@@ -48,6 +49,12 @@ export interface IElectronAPI {
     search: (query: string, apiKey: string, topK?: number) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
+    listFiles: () => Promise<RagFileInfo[]>
+    deleteFile: (filePath: string) => Promise<void>
+  }
+  files: {
+    openPath: (filePath: string) => Promise<string>
+    showInFolder: (filePath: string) => Promise<void>
   }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void
@@ -65,6 +72,7 @@ declare global {
     conversations: IElectronAPI['conversations']
     toolActivity: IElectronAPI['toolActivity']
     rag: IElectronAPI['rag']
+    files: IElectronAPI['files']
     agent: IElectronAPI['agent']
   }
 }

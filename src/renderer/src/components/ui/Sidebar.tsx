@@ -1,12 +1,18 @@
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined } from '@mui/icons-material'
+import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
+
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
+import { mainViewAtom } from '@/stores/app'
+import { ConversationSummary } from '@shared/types'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
+
 import { InputSearch } from './InputSearch'
 import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
-import { useRef, useState } from 'react'
-import { ConversationSummary } from '@shared/types'
+import { FloatingModal } from './FloatingModal'
+import { RagSettings } from './RagSettings'
+import { MAIN_VIEWS } from '@shared/constants'
 
 interface SidebarProps {
     isOpen: boolean
@@ -27,9 +33,18 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [searchFilter, setSearchFilter] = useState('')
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
+    const [ragSettingsOpen, setRagSettingsOpen] = useState(false)
+    const [ragButtonRef, setRagButtonRef] = useState<HTMLButtonElement | null>(null)
+    const [mainView, setMainView] = useAtom(mainViewAtom)
 
     const handleNewConversation = () => {
+        setMainView(MAIN_VIEWS.main) // switch in case settings view is open
         setCurrentConversation(null)
+    }
+
+    const handleSelectConversation = async (conversationId: string) => {
+        await loadConversation(conversationId)
+        mainView !== MAIN_VIEWS.main && setMainView(MAIN_VIEWS.main)
     }
 
     const handleOpenOptions = (conversation: ConversationSummary, event: React.MouseEvent) => {
@@ -48,7 +63,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
     return (
         <aside className={`
-            h-full bg-gray-100 text-gray-800 transition-all duration-300 ease-in-out border-r border-gray-200
+            h-full bg-gray-100 text-gray-800 transition-all duration-300 ease-in-out border-r border-gray-200 flex flex-col
             ${isOpen ? 'w-[250px]' : 'w-[80px]'}
         `}>
             <div className="flex items-center justify-between p-4">
@@ -79,6 +94,18 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     {isOpen && "Nova Conversa"}
                 </button>
             </div>
+
+            <div className={`px-4 pb-4 ${!isOpen && 'flex justify-center'}`}>
+                <button
+                    ref={setRagButtonRef}
+                    onClick={() => setRagSettingsOpen(v => !v)}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    aria-pressed={ragSettingsOpen}
+                >
+                    <Storage className="text-gray-500" fontSize="small"/>
+                    {isOpen && <span>Indexar documents</span>}
+                </button>
+            </div>
             
             <div className="px-4 pb-4">
                 {isOpen ? (
@@ -103,7 +130,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             className="p-1 hover:bg-gray-200 rounded-xl transition-colors"
                             onClick={() => setModalModelsOpen(true)}
                         >
-                            <BlurOnOutlined className="text-gray-500 w-5 h-5"/>
+                            <BlurOnOutlined className="text-gray-500"/>
                         </button>
                     </div>
                 )}
@@ -123,7 +150,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             isSelected={(conversationId: string) => 
                                 currentConversation?.id === conversationId
                             }
-                            onSelect={loadConversation}
+                            onSelect={handleSelectConversation}
                             onOpenOptions={handleOpenOptions}
                             searchFilter={searchFilter}
                         />
@@ -132,6 +159,19 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </>
             )}
             
+            {/* Bottom settings button */}
+            <div className={`mt-auto p-2 ${!isOpen && 'flex justify-center'}`}>
+                <button
+                    onClick={() => setMainView(MAIN_VIEWS.settings)}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    aria-label="Configuració"
+                    aria-pressed={mainView === MAIN_VIEWS.settings}
+                >
+                    <Settings className="text-gray-500" fontSize="small"/>
+                    {isOpen && "Configuració"}
+                </button>
+            </div>
+
             <ModelSelector
                 isOpen={modalModelsOpen}
                 onClose={() => setModalModelsOpen(false)}
@@ -145,6 +185,16 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 conversation={selectedConversationForOptions}
                 anchorElement={chatOptionsButtonRef.current}
             />
+
+            <FloatingModal
+                isOpen={ragSettingsOpen}
+                onClose={() => setRagSettingsOpen(false)}
+                anchorElement={ragButtonRef as unknown as HTMLElement | null}
+                variant="default"
+                placement="right"
+            >
+                <RagSettings />
+            </FloatingModal>
 
         </aside>
     )

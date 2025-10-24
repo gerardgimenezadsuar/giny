@@ -8,17 +8,12 @@ import { isGeneratingAtom } from '../../stores/models'
 import { InputChat } from './InputChat'
 import { MessageBubble } from './MessageBubble'
 import { AssistantActivityBubble } from './AssistantActivityBubble'
-import { AgentStepsMessage } from './AgentStepsMessage'
-import { agentStepsAtom } from '@renderer/stores/toolActivity'
-import { ragEnabledAtom } from '@renderer/stores/app'
 
 
 export const ConversationArea = () => {
 
     const currentConversation = useAtomValue(currentConversationAtom)
     const isGenerating = useAtomValue(isGeneratingAtom)
-    const agentSteps = useAtomValue(agentStepsAtom)
-    const ragEnabled = useAtomValue(ragEnabledAtom)
     const scrollContainerRef = useRef<HTMLDivElement>(null)
 
     const displayMessages = useMemo(() => {
@@ -52,21 +47,18 @@ export const ConversationArea = () => {
         <div className="flex-1 px-6 py-4 overflow-y-auto" ref={scrollContainerRef}>
             <div className="max-w-4xl mx-auto">
                 <div className="space-y-6">
-                    {displayMessages.map((message) => (
-                        <MessageBubble key={message.id} message={message} />
+                    {displayMessages.map((message, idx) => (
+                        <MessageBubble key={message.id} message={message} isLastAssistant={idx === displayMessages.length - 1 && message.role === 'assistant'} />
                     ))}
 
                     {isGenerating && (
                         <div className="flex justify-start">
                             <div className="max-w-[75%] flex items-start gap-3">
-                                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gray-200 text-gray-600">
+                                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-gray-600">
                                     <BlurOnOutlined className="w-4 h-4" />
                                 </div>
                                 <div className="text-gray-800">
                                     <AssistantActivityBubble />
-                                    {ragEnabled && (
-                                        <AgentStepsMessage steps={agentSteps} isProcessing={true} />
-                                    )}
                                 </div>
                             </div>
                         </div>

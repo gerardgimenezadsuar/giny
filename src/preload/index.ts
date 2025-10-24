@@ -9,6 +9,7 @@ if (!process.contextIsolated) {
 try {
   contextBridge.exposeInMainWorld('api', {
     getApiKey: () => ipcRenderer.invoke('getApiKey'),
+    setApiKey: (apiKey: string) => ipcRenderer.invoke('setApiKey', apiKey),
   })
   contextBridge.exposeInMainWorld('system', {
     getUsage: () => ipcRenderer.invoke('getCpuUsage'),
@@ -41,10 +42,16 @@ try {
       ipcRenderer.invoke('rag:search', query, apiKey, topK),
     getStats: () => ipcRenderer.invoke('rag:getStats'),
     clear: () => ipcRenderer.invoke('rag:clear'),
+    listFiles: () => ipcRenderer.invoke('rag:listFiles'),
+    deleteFile: (filePath: string) => ipcRenderer.invoke('rag:deleteFile', filePath),
   })
   contextBridge.exposeInMainWorld('settings', {
     get: () => ipcRenderer.invoke('getSettings'),
     update: (partial: Partial<AppSettings>) => ipcRenderer.invoke('updateSettings', partial)
+  })
+  contextBridge.exposeInMainWorld('files', {
+    openPath: (filePath: string) => ipcRenderer.invoke('files:openPath', filePath),
+    showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
   })
 } catch (error) {
   console.error(error)

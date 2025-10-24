@@ -39,6 +39,11 @@ export interface Message {
     content: string
     timestamp: string
     modelId?: string
+    context?: {
+        files: ContextFile[]
+        chunksUsed?: number
+        toolsUsed?: string[]
+    }
 }
 
 export interface Conversation {
@@ -115,6 +120,35 @@ export interface RagConfig {
     topK: number
 }
 
+export interface SelectedCitation {
+    content: string
+    name?: string
+    chunkIndex?: number
+    similarity?: number
+    index?: string
+}
+
+// Shared context types
+export interface ContextFile {
+    name: string
+    weight?: number
+    chunkIndex?: number
+    snippet?: string
+    content?: string
+    index?: string
+}
+
+export interface ResponseContext {
+    files: ContextFile[]
+    chunksUsed?: number
+}
+
+// RAG files
+export interface RagFileInfo {
+    path: string
+    size: number | null
+}
+
 // Agent status
 export interface AgentStatus {
     type: 'rag' | 'function_call' | 'processing'
@@ -128,4 +162,5 @@ export interface AgentStatus {
 export interface AppSettings {
     autoLoadOnStart?: boolean
     selectedModelId?: string
+    ragContextEnabled?: boolean
 }

@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import path from 'path'
-import { RagIndexResult, RagSearchResult, RagStats } from '@shared/types'
+import { RagIndexResult, RagSearchResult, RagStats, RagFileInfo } from '@shared/types'
 
 
 type RagEngine = {
@@ -9,6 +9,8 @@ type RagEngine = {
   search(query: string, apiKey: string, topK?: number): Promise<RagSearchResult[]>
   getStats(): RagStats
   clear(): void
+  listFiles(): Promise<string[]>
+  deleteFile(filePath: string): void
 }
 
 // Lazy load the Rust module
@@ -88,6 +90,27 @@ export const getRagStats = async (): Promise<RagStats> => {
 export const clearRag = async (): Promise<void> => {
   const engine = await getRagEngine()
   engine.clear()
+}
+
+export const listRagFiles = async (): Promise<RagFileInfo[]> => {
+  const engine = await getRagEngine()
+  const files = await engine.listFiles()
+  const fs = await import('fs/promises')
+  const results: RagFileInfo[] = []
+  for (const filePath of files) {
+    try {
+      const stat = await fs.stat(filePath)
+      results.push({ path: filePath, size: stat.size })
+    } catch {
+      results.push({ path: filePath, size: null })
+    }
+  }
+  return results
+}
+
+export const deleteRagFile = async (filePath: string): Promise<void> => {
+  const engine = await getRagEngine()
+  engine.deleteFile(filePath)
 }
 
 // format search results as context for LLM

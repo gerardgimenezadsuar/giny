@@ -89,7 +89,14 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                     </div>
                     <button
                         type="button"
-                        onClick={() => setEnableRag(v => !v)}
+                        onClick={async () => {
+                            setEnableRag(v => !v)
+                            try {
+                                await window.settings.update({ ragContextEnabled: !enableRag })
+                            } catch (e) {
+                                console.error('Error persisting ragContextEnabled:', e)
+                            }
+                        }}
                         aria-pressed={enableRag}
                         title="Toggle context from indexed documents"
                         className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 ${

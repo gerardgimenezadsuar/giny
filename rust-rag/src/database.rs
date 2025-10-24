@@ -199,6 +199,23 @@ pub fn get_stats(db_path: &str) -> Result<DbStats, String> {
     })
 }
 
+/// List all indexed files ordered by most recent indexing time
+pub fn list_files(db_path: &str) -> Result<Vec<String>, String> {
+    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+
+    let mut stmt = conn
+        .prepare("SELECT file_path FROM files ORDER BY last_indexed DESC")
+        .map_err(|e| e.to_string())?;
+
+    let files = stmt
+        .query_map([], |row| row.get(0))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<String>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    Ok(files)
+}
+
 /// Clear all data from the database
 pub fn clear_db(db_path: &str) -> Result<(), String> {
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
@@ -209,6 +226,26 @@ pub fn clear_db(db_path: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     conn.execute("DELETE FROM folders", [])
         .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+/// Delete a single file
+pub fn delete_file(db_path: &str, file_path: &str) -> Result<(), String> {
+    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+
+    // remove chunks for this file
+    conn.execute(
+        "DELETE FROM chunks WHERE file_path = ?1",
+        params![file_path],
+    )
+    .map_err(|e| e.to_string())?;
+
+    conn.execute(
+        "DELETE FROM files WHERE file_path = ?1",
+        params![file_path],
+    )
+    .map_err(|e| e.to_string())?;
 
     Ok(())
 }
