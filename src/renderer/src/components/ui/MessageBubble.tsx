@@ -1,17 +1,17 @@
-import { BlurOnOutlined, Person } from '@mui/icons-material'
 import React from 'react'
-import { ToolHistory } from './ToolHistory'
+import { BlurOnOutlined, Person } from '@mui/icons-material'
 import { Message } from '@shared/types'
+
 import { MarkdownResponse, containsMarkdown } from './MarkdownResponse'
+import { AgentStepsMessage } from './AgentStepsMessage'
 
 
 interface MessageBubbleProps {
     message: Message
     isLastAssistant?: boolean
-    showToolHistory?: boolean
 }
 
-export const MessageBubble = React.memo(({ message, isLastAssistant = false, showToolHistory = false }: MessageBubbleProps) => {
+export const MessageBubble = React.memo(({ message, isLastAssistant = false }: MessageBubbleProps) => {
 
     const isUser = message.role === 'user'
 
@@ -51,9 +51,9 @@ export const MessageBubble = React.memo(({ message, isLastAssistant = false, sho
                             {message.content}
                         </p>
                     )}
-                    {isAssistant && isLastAssistant && showToolHistory && (
-                        <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-2">
-                            <ToolHistory collapsible />
+                    {isLastAssistant && isAssistant && message.context && (
+                        <div className="mt-2">
+                            <AgentStepsMessage contextFiles={message.context.files} />
                         </div>
                     )}
                 </div>

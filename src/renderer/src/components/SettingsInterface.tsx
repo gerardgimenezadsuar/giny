@@ -29,10 +29,10 @@ export const SettingsInterface = () => {
     
     return (
         <div className="flex h-full bg-gray-50">
-            <div className="flex-1 w-full">
-                <div className="px-6 pt-5 bg-transparent">
+            <div className="flex-1">
+                <div className="px-6 pt-6">
                     <h1 className="text-lg font-semibold text-gray-900">Configuració</h1>
-                    <div role="tablist" aria-label="Settings tabs" className="mt-3 mb-2 flex gap-4">
+                    <div className="mt-3 mb-2 flex gap-4">
                         {TABS.map(tab => {
                             const isActive = tab.id === activeTab
                             return (
@@ -40,13 +40,8 @@ export const SettingsInterface = () => {
                                     key={tab.id}
                                     id={`settings-tab-${tab.id}`}
                                     role="tab"
-                                    aria-selected={isActive}
-                                    aria-controls={`settings-panel-${tab.id}`}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`relative py-1 text-sm font-medium transition-colors pl-2 pr-2 first:pl-0
-                                        after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-0.5 after:bg-blue-600 after:rounded-full after:w-full after:origin-center after:transition-transform after:duration-200 after:ease-out
-                                        ${isActive ? 'text-blue-700 after:scale-x-100 after:opacity-100' : 'text-gray-500 hover:text-gray-900 after:scale-x-0 after:opacity-0'}`}
-                                    aria-pressed={isActive}
+                                    className={`tab-base tab-underline ${isActive ? 'tab-active' : 'tab-inactive'} pl-2 pr-2 first:pl-0`}
                                 >
                                     {tab.title}
                                 </button>
@@ -61,7 +56,7 @@ export const SettingsInterface = () => {
                         role="tabpanel"
                         aria-labelledby={`settings-tab-${activeTab}`}
                     >
-                        <div className="max-w-5xl w-full pl-2 md:pl-4 pr-6">
+                        <div className="max-w-5xl pl-4">
                             {renderActivePanel()}
                         </div>
                     </div>

@@ -52,7 +52,7 @@ export const startListeningToolActivityAtom = atom<null, [], () => void>(null, (
 })
 
 
-// Agent steps (to show under generating)
+// Agent steps under generating
 export type AgentStep = AgentStatus & { timestamp: number }
 
 export const agentStepsAtom = atom<AgentStep[]>([])
@@ -69,4 +69,3 @@ export const pushAgentStepAtom = atom<null, [AgentStatus], void>(
         set(agentStepsAtom, next)
     }
 )
-

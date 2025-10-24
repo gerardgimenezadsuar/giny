@@ -17,5 +17,12 @@ export const currentScreenAtom = atom((get) => {
     return 'loading'
 })
 
+// views
 export type MainView = typeof MAIN_VIEWS[keyof typeof MAIN_VIEWS]
 export const mainViewAtom = atom<MainView>(MAIN_VIEWS.main)
+
+// panel
+export const docPanelOpenAtom = atom<boolean>(false)
+
+export type DocPanelTabId = 0 | 1 | 2
+export const docPanelActiveTabAtom = atom<DocPanelTabId>(0)
