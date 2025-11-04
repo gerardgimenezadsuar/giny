@@ -3,6 +3,7 @@ mod database;
 mod embeddings;
 mod indexer;
 mod retriever;
+mod search_index;
 mod types;
 
 use napi::bindgen_prelude::*;
@@ -31,11 +32,7 @@ impl RagEngine {
 
     /// Index a folder and generate embeddings for all files
     #[napi(ts_return_type = "Promise<IndexResult>")]
-    pub fn index_folder(
-        &self,
-        folder_path: String,
-        api_key: String,
-    ) -> AsyncTask<IndexFolderTask> {
+    pub fn index_folder(&self, folder_path: String, api_key: String) -> AsyncTask<IndexFolderTask> {
         AsyncTask::new(IndexFolderTask {
             db_path: self.db_path.clone(),
             folder_path,
@@ -110,9 +107,12 @@ impl Task for IndexFolderTask {
                 .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
 
             runtime.block_on(async {
-                let result = indexer::index_folder(&self.db_path, &self.folder_path, &self.api_key, None)
-                    .await
-                    .map_err(|e| Error::from_reason(format!("Failed to index folder: {}", e)))?;
+                let result =
+                    indexer::index_folder(&self.db_path, &self.folder_path, &self.api_key, None)
+                        .await
+                        .map_err(|e| {
+                            Error::from_reason(format!("Failed to index folder: {}", e))
+                        })?;
 
                 Ok(IndexResult {
                     total_files: result.total_files,
@@ -158,9 +158,10 @@ impl Task for SearchTask {
                 .map_err(|e| Error::from_reason(format!("Failed to create runtime: {}", e)))?;
 
             runtime.block_on(async {
-                let results = retriever::search(&self.db_path, &self.query, &self.api_key, self.top_k)
-                    .await
-                    .map_err(|e| Error::from_reason(format!("Failed to search: {}", e)))?;
+                let results =
+                    retriever::search(&self.db_path, &self.query, &self.api_key, self.top_k)
+                        .await
+                        .map_err(|e| Error::from_reason(format!("Failed to search: {}", e)))?;
 
                 Ok(results
                     .into_iter()

@@ -28,6 +28,9 @@ unicode-segmentation = "1.11"
 thiserror = "1.0"
 anyhow = "1.0"
 
+# Full-text search
+tantivy = { version = "0.22", features = ["mmap"] }
+
 # Async runtime
 tokio = { version = "1.40", features = ["full"] }
 

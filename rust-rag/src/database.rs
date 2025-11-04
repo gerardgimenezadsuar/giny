@@ -1,5 +1,7 @@
 use rusqlite::{params, Connection};
 
+use crate::search_index;
+
 /// Initialize the database with required tables
 pub fn initialize_db(db_path: &str) -> Result<(), String> {
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
@@ -58,12 +60,12 @@ pub fn insert_chunk(
     content: &str,
     file_path: &str,
     chunk_index: u32,
-    embedding: &[f32],
+    embedding: Option<&[f32]>,
 ) -> Result<i64, String> {
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
 
     // Convert embedding to bytes
-    let embedding_bytes = embedding_to_bytes(embedding);
+    let embedding_bytes = embedding.map(embedding_to_bytes).unwrap_or_default();
 
     conn.execute(
         "INSERT OR REPLACE INTO chunks (content, file_path, chunk_index, embedding)
@@ -121,10 +123,10 @@ pub fn search_similar_chunks(
             let embedding = bytes_to_embedding(&embedding_bytes);
 
             Ok((
-                row.get::<_, String>(1)?,  // content
-                row.get::<_, String>(2)?,  // file_path
-                row.get::<_, u32>(3)?,     // chunk_index
-                embedding,                 // embedding
+                row.get::<_, String>(1)?, // content
+                row.get::<_, String>(2)?, // file_path
+                row.get::<_, u32>(3)?,    // chunk_index
+                embedding,                // embedding
             ))
         })
         .map_err(|e| e.to_string())?;
@@ -133,6 +135,9 @@ pub fn search_similar_chunks(
 
     for chunk in chunks {
         let (content, file_path, chunk_index, embedding) = chunk.map_err(|e| e.to_string())?;
+        if embedding.is_empty() || embedding.len() != query_embedding.len() {
+            continue;
+        }
         let similarity = cosine_similarity(query_embedding, &embedding);
 
         results.push((
@@ -227,6 +232,10 @@ pub fn clear_db(db_path: &str) -> Result<(), String> {
     conn.execute("DELETE FROM folders", [])
         .map_err(|e| e.to_string())?;
 
+    if let Err(e) = search_index::clear_index(db_path) {
+        eprintln!("[RAG] Warning: failed to clear search index: {}", e);
+    }
+
     Ok(())
 }
 
@@ -253,10 +262,7 @@ pub fn delete_file(db_path: &str, file_path: &str) -> Result<(), String> {
 // Helper functions for embedding serialization
 
 fn embedding_to_bytes(embedding: &[f32]) -> Vec<u8> {
-    embedding
-        .iter()
-        .flat_map(|&x| x.to_le_bytes())
-        .collect()
+    embedding.iter().flat_map(|&x| x.to_le_bytes()).collect()
 }
 
 fn bytes_to_embedding(bytes: &[u8]) -> Vec<f32> {

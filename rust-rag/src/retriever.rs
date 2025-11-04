@@ -1,5 +1,5 @@
-use crate::database::search_similar_chunks;
-use crate::embeddings::EmbeddingClient;
+use crate::search_index::bm25_search;
+use std::time::Instant;
 
 pub struct SearchResult {
     pub content: String,
@@ -12,28 +12,32 @@ pub struct SearchResult {
 pub async fn search(
     db_path: &str,
     query: &str,
-    api_key: &str,
+    _api_key: &str,
     top_k: u32,
 ) -> Result<Vec<SearchResult>, String> {
-    // Generate embedding for the query
-    let embedding_client = EmbeddingClient::new(api_key.to_string())?;
-    let query_embedding = embedding_client.generate_embedding(query).await?;
+    let start = Instant::now();
+    let bm25_results = bm25_search(db_path, query, top_k as usize)?;
+    let elapsed = start.elapsed();
 
-    // Search for similar chunks
-    let chunks = search_similar_chunks(db_path, &query_embedding, top_k)?;
+    println!(
+        "[RAG] Search completed in {}ms using BM25 with {} result(s)",
+        elapsed.as_millis(),
+        bm25_results.len()
+    );
 
-    // Convert to search results
-    let results = chunks
+    if bm25_results.is_empty() {
+        println!("[RAG] BM25 returned no matches. Semantic search is currently disabled.");
+    }
+
+    Ok(bm25_results
         .into_iter()
-        .map(|chunk| SearchResult {
-            content: chunk.content,
-            file_path: chunk.file_path,
-            chunk_index: chunk.chunk_index,
-            similarity: chunk.similarity,
+        .map(|hit| SearchResult {
+            content: hit.content,
+            file_path: hit.file_path,
+            chunk_index: hit.chunk_index,
+            similarity: hit.score,
         })
-        .collect();
-
-    Ok(results)
+        .collect())
 }
 
 /// Format search results as context for RAG
@@ -46,7 +50,7 @@ pub fn format_context_for_rag(results: &[SearchResult]) -> String {
 
     for (idx, result) in results.iter().enumerate() {
         context.push_str(&format!(
-            "[Document {}: {} (similarity: {:.2})]\n{}\n\n",
+            "[Document {}: {} (score: {:.2})]\n{}\n\n",
             idx + 1,
             result.file_path,
             result.similarity,
