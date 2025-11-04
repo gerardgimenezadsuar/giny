@@ -2,6 +2,7 @@ import { ConversationSummary } from '@shared/types'
 import { MoreHoriz } from '@mui/icons-material'
 import { useAtomValue } from 'jotai'
 import { conversationsIndexAtom } from '@renderer/stores/conversations'
+ 
 
 
 interface ChatListProps {
@@ -34,7 +35,7 @@ const ChatItem = ({
 }) => {
     return (
         <div
-            onClick={() => onSelect(conversation.id)}
+            onClick={() => { onSelect(conversation.id) }}
             className={`flex items-center space-x-2 px-4 py-1 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2 group ${
                 isSelected ? 'bg-gray-200' : ''
             }`}

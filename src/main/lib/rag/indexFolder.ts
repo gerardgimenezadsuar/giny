@@ -1,5 +1,6 @@
 import { FunctionCallResult, FunctionDefinition } from '@shared/types'
 import { indexFolder } from '../rag'
+import { getSecureApiKey } from '../settings'
 
 
 export interface IndexFolderParams {
@@ -28,7 +29,7 @@ export const indexFolderHandler = async (
     try {
         const { folderPath } = params
 
-        const apiKey = process.env.OPENAI_API_KEY
+        const apiKey = await getSecureApiKey()
         if (!apiKey) {
             return {
                 success: false,

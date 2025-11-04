@@ -20,14 +20,12 @@ import {
     generateResponse,
     getLoadedModels,
     loadSettings,
-    updateSettings
+    updateSettings,
+    getSecureApiKey,
+    setSecureApiKey
 } from './lib'
-import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag } from './lib/rag'
-import { config } from 'dotenv'
+import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile } from './lib/rag'
 
-
-// Load environment variables
-config()
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -120,6 +118,8 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())
+  ipcMain.handle('rag:listFiles', () => listRagFiles())
+  ipcMain.handle('rag:deleteFile', (_evt, filePath: string) => deleteRagFile(filePath))
 
   // Folder picker dialog
   ipcMain.handle('rag:selectFolder', async () => {
@@ -137,13 +137,18 @@ app.whenReady().then(async () => {
   })
 
   // Get API key from environment
-  ipcMain.handle('getApiKey', () => {
-    return process.env.OPENAI_API_KEY || null
-  })
+  ipcMain.handle('getApiKey', async () => getSecureApiKey())
+
+  // Save API key securely
+  ipcMain.handle('setApiKey', async (_evt, apiKey: string) => setSecureApiKey(apiKey))
 
   // Settings event handlers
   ipcMain.handle('getSettings', () => loadSettings())
   ipcMain.handle('updateSettings', (_evt, partial) => updateSettings(partial))
+
+  // Files helpers
+  ipcMain.handle('files:openPath', (_evt, filePath: string) => shell.openPath(filePath))
+  ipcMain.handle('files:showInFolder', (_evt, filePath: string) => shell.showItemInFolder(filePath))
 
   createWindow()
 

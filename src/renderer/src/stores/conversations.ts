@@ -1,7 +1,8 @@
 import { atom } from 'jotai'
-import { Conversation, ConversationSummary, Message } from '@shared/types'
+import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
 import { selectedModelAtom } from './models'
-import { ragEnabledAtom } from './app'
+import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
+import { selectedCitationAtom } from './rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
 import { generateResponseAtom } from './models'
 
@@ -291,6 +292,7 @@ export const sendUserMessageAtom = atom(
                 try {
                     // Optional RAG augmentation
                     let finalPrompt = messageContent
+                    let lastRagResults: RagSearchResult[] | null = null
                     if (ragEnabled) {
                         set(pushAgentStepAtom, { type: 'rag', message: 'Cercant context rellevant...', details: { step: 1 } })
                         const apiKey = await window.api.getApiKey()
@@ -298,11 +300,17 @@ export const sendUserMessageAtom = atom(
                         if (available && apiKey) {
                             try {
                                 const results = await window.rag.search(messageContent, apiKey, 5)
-                                set(pushAgentStepAtom, { type: 'rag', message: `S\u2019han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath) } })
+                                lastRagResults = results
+                                const toBaseName = (p: string) => p.split(/[\\\/]/).pop() || p
+                                set(pushAgentStepAtom, { type: 'rag', message: `S'han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath), fileInfos: results.map((r: any) => ({ name: toBaseName(r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })) } })
                                 if (results.length > 0) {
-                                    // Construir bloc context pel prompt
+                                    // construir bloc context pel prompt
                                     const contextPieces = results.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
-                                    finalPrompt = `Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\nPregunta: ${messageContent}`
+                                    finalPrompt = `
+                                        Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\n
+                                        Pregunta: ${messageContent}\n\n
+                                        Si la resposta inclou una taula, assegura-te que es dona en format Markdown.
+                                    `
                                     set(pushAgentStepAtom, { type: 'processing', message: 'Afegint context al prompt', details: { step: 3 } })
                                 }
                             } catch (e) {
@@ -314,14 +322,29 @@ export const sendUserMessageAtom = atom(
                     }
 
                     const response = await set(generateResponseAtom, selectedModel.id, finalPrompt)
-                    
+
+                    const contextForUI = lastRagResults && Array.isArray(lastRagResults) ? {
+                        files: lastRagResults.map((r: any) => ({ name: (r.filePath.split(/[\\\/]/).pop() || r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })),
+                        chunksUsed: lastRagResults.length,
+                    } : null
+
                     const assistantMessage = {
                         role: 'assistant' as const,
                         content: response.text,
-                        modelId: selectedModel.id
+                        modelId: selectedModel.id,
+                        context: contextForUI || undefined
                     }
                     
                     await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
+
+                    // auto open docPanel after response
+                    if (lastRagResults && Array.isArray(lastRagResults) && lastRagResults.length > 0) {
+                        const first = lastRagResults[0] as any
+                        const name = (first.filePath.split(/[\\\/]/).pop() || first.filePath) as string
+                        set(selectedCitationAtom, { content: first.content, name, chunkIndex: first.chunkIndex, similarity: first.similarity, index: `${first.filePath}#${first.chunkIndex}` })
+                        set(docPanelActiveTabAtom, 2)
+                        set(docPanelOpenAtom, true)
+                    }
                 } catch (error) {
                     console.error('Error generating AI response:', error)
                     const fallbackMessage = {
