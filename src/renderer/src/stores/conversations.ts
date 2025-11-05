@@ -215,16 +215,39 @@ export const clearCurrentConversationAtom = atom(
     }
 )
 
-export const updateConversationTitleAtom = atom(
-    null,
-    async (get, set, id: string, newTitle: string) => {
-        const conversation = get(currentConversationAtom)
-        if (conversation?.id === id) {
-            const updatedConversation = { ...conversation, title: newTitle }
-            set(currentConversationAtom, updatedConversation)
-            await set(saveConversationAtom, updatedConversation)
-        }
-    }
+export const renameConversationAtom = atom(
+	null,
+	async (get, set, id: string, newTitle: string) => {
+		try {
+			const conversation = await window.conversations.load(id)
+			if (!conversation) {
+				console.error('Conversation not found for renaming:', id)
+				return false
+			}
+
+			const updatedConversation = { ...conversation, title: newTitle }
+			const success = await window.conversations.save(updatedConversation)
+
+			if (success) {
+				const current = get(currentConversationAtom)
+				if (current?.id === id) {
+					set(currentConversationAtom, updatedConversation)
+				}
+
+				const currentIndex = get(conversationsIndexAtom)
+				const updatedIndex = currentIndex.map(summary =>
+					summary.id === id
+						? { ...summary, title: newTitle }
+						: summary
+				)
+				set(conversationsIndexAtom, updatedIndex)
+			}
+			return success
+		} catch (error) {
+			console.error('Error renaming conversation:', error)
+			return false
+		}
+	}
 )
 
 export const pinConversationAtom = atom(
