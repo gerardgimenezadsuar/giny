@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
 
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
-import { mainViewAtom } from '@/stores/app'
+import { mainViewAtom, docPanelOpenAtom, docPanelActiveTabAtom } from '@/stores/app'
 import { ConversationSummary } from '@shared/types'
 import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
 import { selectedModelAtom } from '../../stores/models'
@@ -10,8 +10,6 @@ import { selectedModelAtom } from '../../stores/models'
 import { InputSearch } from './InputSearch'
 import { ModelSelector, ChatOptionsModal } from "../modals"
 import { ChatList } from './ChatsList'
-import { FloatingModal } from './FloatingModal'
-import { RagSettings } from './RagSettings'
 import { MAIN_VIEWS } from '@shared/constants'
 
 interface SidebarProps {
@@ -33,8 +31,8 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [searchFilter, setSearchFilter] = useState('')
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
-    const [ragSettingsOpen, setRagSettingsOpen] = useState(false)
-    const [ragButtonRef, setRagButtonRef] = useState<HTMLButtonElement | null>(null)
+    const [, setDocPanelOpen] = useAtom(docPanelOpenAtom)
+    const [, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
     const [mainView, setMainView] = useAtom(mainViewAtom)
 
     const handleNewConversation = () => {
@@ -97,10 +95,12 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
             <div className={`px-4 pb-4 ${!isOpen && 'flex justify-center'}`}>
                 <button
-                    ref={setRagButtonRef}
-                    onClick={() => setRagSettingsOpen(v => !v)}
+                    onClick={() => {
+                        setMainView(MAIN_VIEWS.main)
+                        setDocPanelActiveTab(1)
+                        setDocPanelOpen(true)
+                    }}
                     className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
-                    aria-pressed={ragSettingsOpen}
                 >
                     <Storage className="text-gray-500" fontSize="small"/>
                     {isOpen && <span>Indexar documents</span>}
@@ -186,15 +186,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 anchorElement={chatOptionsButtonRef.current}
             />
 
-            <FloatingModal
-                isOpen={ragSettingsOpen}
-                onClose={() => setRagSettingsOpen(false)}
-                anchorElement={ragButtonRef as unknown as HTMLElement | null}
-                variant="default"
-                placement="right"
-            >
-                <RagSettings />
-            </FloatingModal>
+            
 
         </aside>
     )

@@ -19,6 +19,18 @@ export const getEstimatedLoadTime = (model: any) => {
     return 7
 }
 
+export const formatBytes = (bytes: number): string => {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB']
+    let value = bytes
+    let unitIndex = 0
+    while (value >= 1024 && unitIndex < units.length - 1) {
+      value /= 1024
+      unitIndex++
+    }
+    const decimals = value < 10 && unitIndex > 0 ? 1 : 0
+    return `${value.toFixed(decimals)} ${units[unitIndex]}`
+}
+
 // docs paths
 export const compactDir = (dir: string): string => {
     if (!dir) return ''

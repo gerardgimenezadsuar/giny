@@ -4,6 +4,7 @@ import { docPanelActiveTabAtom } from '@renderer/stores/app';
 
 import { IndexedDocsList } from './IndexedDocsList'
 import { FragmentViewer } from './FragmentViewer';
+import { Indexer } from './Indexer'
 
 
 interface DocPanelProps {
@@ -25,7 +26,7 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
             case 0:
                 return <IndexedDocsList />
             case 1:
-                return null
+                return <Indexer />
             case 2:
                 return <FragmentViewer />
             default:
