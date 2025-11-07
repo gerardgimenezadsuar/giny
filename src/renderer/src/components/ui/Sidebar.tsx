@@ -97,11 +97,11 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 <button
                     onClick={() => {
                         setMainView(MAIN_VIEWS.main)
-                        setDocPanelActiveTab(1)
+                        setDocPanelActiveTab(0)
                         setDocPanelOpen(true)
                     }}
                     className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
-                    aria-pressed={mainView === MAIN_VIEWS.main && docPanelOpen && docPanelActiveTab === 1}
+                    aria-pressed={mainView === MAIN_VIEWS.main && docPanelOpen && docPanelActiveTab === 0}
                 >
                     <Storage className="text-gray-500" fontSize="small"/>
                     {isOpen && <span>Indexar documents</span>}

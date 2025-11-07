@@ -34,7 +34,7 @@ export const AgentStepsMessage = ({ steps = [], contextFiles = [] }: AgentStepsM
 		const content = f.content || f.snippet || ''
 		if (!content) return
         setSelectedCitation({ content, name: f.name, chunkIndex: f.chunkIndex, index: (f as any).index })
-		setDocPanelTab(2)
+		setDocPanelTab(1)
 		setDocPanelOpen(true)
 	}
 

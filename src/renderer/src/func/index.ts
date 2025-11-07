@@ -39,3 +39,18 @@ export const compactDir = (dir: string): string => {
     const lastTwo = parts.slice(-2).join('/')
     return `…/${lastTwo}/`
 }
+
+export const splitPathFromFileName = (pathString: string): { dir: string; name: string } => {
+    const parts = pathString.split(/[\/\\]/)
+    const name = parts.pop() || ''
+    const dir = pathString.slice(0, pathString.length - name.length)
+    return { dir, name }
+}
+
+export const getLastFolder = (dirPath: string): string => {
+    const parts = dirPath
+        .replace(/[\/]+$/, '')
+        .split(/[\/\\]/)
+        .filter(Boolean)
+    return parts.length ? parts[parts.length - 1] : dirPath
+}

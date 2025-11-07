@@ -2,7 +2,6 @@ import { useAtom } from 'jotai'
 import { Close } from '@mui/icons-material'
 import { docPanelActiveTabAtom } from '@renderer/stores/app';
 
-import { IndexedDocsList } from './IndexedDocsList'
 import { FragmentViewer } from './FragmentViewer';
 import { Indexer } from './Indexer'
 
@@ -12,9 +11,8 @@ interface DocPanelProps {
 }
 
 const TABS = [
-    { id: 0, title: 'Documents' },
-    { id: 1, title: 'Indexar' },
-    { id: 2, title: 'Fragments' },
+    { id: 0, title: 'Indexer' },
+    { id: 1, title: 'Fragments' },
 ] as const
 
 export const DocPanel = ({ onClose }: DocPanelProps) => {
@@ -24,10 +22,8 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
     const renderActiveTab = () => {
         switch (activeTab) {
             case 0:
-                return <IndexedDocsList />
-            case 1:
                 return <Indexer />
-            case 2:
+            case 1:
                 return <FragmentViewer />
             default:
                 return null
