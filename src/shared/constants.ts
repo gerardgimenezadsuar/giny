@@ -16,6 +16,7 @@ export const MODEL_SETTINGS = {
 }
 
 export const MEMORY_LIMITS = 2
+export const DEFAULT_CONTEXT_CAP = 1 * 1024 * 1024 * 1024 // 1 GB
 
 export const MAIN_VIEWS = {
     main: 'main',

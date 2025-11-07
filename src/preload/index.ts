@@ -52,6 +52,7 @@ try {
   contextBridge.exposeInMainWorld('files', {
     openPath: (filePath: string) => ipcRenderer.invoke('files:openPath', filePath),
     showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
+    getFolderSize: (folderPath: string) => ipcRenderer.invoke('files:getFolderSize', folderPath),
   })
 } catch (error) {
   console.error(error)

@@ -1,5 +1,6 @@
 import { join } from 'path'
 import { getAppPaths, readJsonFile, writeJsonFile, fileExists } from './fileSystem'
+import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
 import { AppSettings } from '@shared/types'
 import keytar from 'keytar'
 
@@ -8,6 +9,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     autoLoadOnStart: true,
     selectedModelId: undefined,
     ragContextEnabled: false,
+    ContextCapBytes: DEFAULT_CONTEXT_CAP,
 }
 
 const getSettingsPath = (): string => {

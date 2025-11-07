@@ -31,8 +31,8 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [searchFilter, setSearchFilter] = useState('')
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
-    const [, setDocPanelOpen] = useAtom(docPanelOpenAtom)
-    const [, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
+    const [docPanelOpen, setDocPanelOpen] = useAtom(docPanelOpenAtom)
+    const [docPanelActiveTab, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
     const [mainView, setMainView] = useAtom(mainViewAtom)
 
     const handleNewConversation = () => {
@@ -101,6 +101,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                         setDocPanelOpen(true)
                     }}
                     className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    aria-pressed={mainView === MAIN_VIEWS.main && docPanelOpen && docPanelActiveTab === 1}
                 >
                     <Storage className="text-gray-500" fontSize="small"/>
                     {isOpen && <span>Indexar documents</span>}

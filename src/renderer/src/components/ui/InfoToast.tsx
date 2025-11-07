@@ -16,7 +16,3 @@ export const InfoToast = ({ message, icon, className = '' }: ToastProps) => {
 		</div>
 	)
 }
-
-// TODO: Afegir funció toast al indexar documents
-
-

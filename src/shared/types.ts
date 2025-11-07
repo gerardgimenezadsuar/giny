@@ -163,4 +163,5 @@ export interface AppSettings {
     autoLoadOnStart?: boolean
     selectedModelId?: string
     ragContextEnabled?: boolean
+    ContextCapBytes?: number
 }

@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 
 import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
-import { RagStats } from '@shared/types'
+import { RagStats, AppSettings } from '@shared/types'
 import { formatBytes } from '@renderer/func'
+import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
+import { InfoToast } from '../ui'
+import { CheckCircleOutline } from '@mui/icons-material'
 
-
-const SOFT_CAP_BYTES = 1 * 1024 * 1024 * 1024
 
 export const Indexer = () => {
   
   const [stats, setStats] = useState<RagStats | null>(null)
   const [isIndexing, setIsIndexing] = useState(false)
-  const [indexingStatus, setIndexingStatus] = useState('')
   const [isAvailable, setIsAvailable] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [ConfigCapBytes, setConfigCapBytes] = useState<number>(DEFAULT_CONTEXT_CAP)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const setRagFiles = useSetAtom(ragFilesAtom)
   const triggerFetchFiles = useSetAtom(fetchRagFilesAtom)
@@ -25,13 +27,25 @@ export const Indexer = () => {
     return files.reduce((sum, f) => sum + (typeof f.size === 'number' ? f.size : 0), 0)
   }, [files])
 
-  const usedPercent = Math.min(100, (totalBytes / SOFT_CAP_BYTES) * 100)
+  const usedPercent = Math.min(100, (totalBytes / ConfigCapBytes) * 100)
+
+  const loadContextCap = useCallback(async () => {
+    try {
+      const s: AppSettings = await window.settings.get()
+      if (s?.ContextCapBytes && typeof s.ContextCapBytes === 'number') {
+        setConfigCapBytes(s.ContextCapBytes)
+      }
+    } catch (e) {
+      console.error('Error loading settings:', e)
+    }
+  }, [])
 
   useEffect(() => {
     checkAvailability()
     loadStats()
     triggerFetchFiles()
-  }, [])
+    loadContextCap()
+  }, [loadContextCap])
 
   const checkAvailability = async () => {
     try {
@@ -56,25 +70,41 @@ export const Indexer = () => {
     try {
       setError(null)
       setIsIndexing(true)
-      setIndexingStatus('Seleccionant carpeta...')
 
       const folderPath = await window.rag.selectFolder()
 
       if (!folderPath) {
         setIsIndexing(false)
-        setIndexingStatus('')
         return
       }
 
-      setIndexingStatus(`Indexant ${folderPath}...`)
+      if (totalBytes >= ConfigCapBytes) {
+        setIsIndexing(false)
+        setError(`Has assolit el límit de context (${formatBytes(ConfigCapBytes)}). Elimina dades o augmenta el límit a Configuració > Capacitats.`)
+        return
+      }
+
+      // check capacity before indexing
+      try {
+        const folderSize = await window.files.getFolderSize(folderPath)
+        const projected = totalBytes + (Number.isFinite(folderSize) ? folderSize : 0)
+        if (projected > ConfigCapBytes) {
+          setIsIndexing(false)
+          setError(`L'operació supera el límit de context (${formatBytes(ConfigCapBytes)}). Redueix la carpeta o augmenta el límit a Configuració > Capacitats.`)
+          return
+        }
+      } catch (e) {
+        console.error('Error calculant la mida de la carpeta:', e)
+      }
 
       const apiKey = await window.api.getApiKey()
       if (!apiKey) {
         throw new Error("Clau d'API d'OpenAI no configurada. Configura-la a la pestanya General.")
       }
+      // TODO: Canviar error a la nova forma d'indexació sense api key
 
       const result = await window.rag.indexFolder(folderPath, apiKey)
-      setIndexingStatus(`S'han indexat ${result.totalFiles} fitxers (${result.totalChunks} chunks)`) 
+      setToastMessage(`S'han indexat ${result.totalFiles} fitxers (${result.totalChunks} chunks)`) 
 
       if (result.failedFiles.length > 0) {
         setError(`Atenció: ${result.failedFiles.length} fitxers no s'han pogut indexar`)
@@ -83,13 +113,10 @@ export const Indexer = () => {
       await loadStats()
       setRagFiles(null)
       triggerFetchFiles()
-      setTimeout(() => {
-        setIndexingStatus('')
-      }, 3000)
+      setTimeout(() => setToastMessage(null), 3000)
     } catch (err) {
       console.error("Error indexing folder:", err)
       setError(err instanceof Error ? err.message : "Error en indexar la carpeta")
-      setIndexingStatus('')
     } finally {
       setIsIndexing(false)
     }
@@ -120,16 +147,19 @@ export const Indexer = () => {
   }
 
   return (
+    <>
     <div className="p-2">
       <div>
-        <span className="text-sm font-semibold text-gray-900">Indexar documents</span>
+        <span className="text-sm font-semibold text-gray-900">Base de dades local de RAG</span>
         <p className="text-xs text-gray-600">Selecciona una carpeta per generar i actualitzar el context de RAG</p>
-        <div className="mt-2">
+        <div className="mt-4">
           <button
             onClick={handleIndexFolder}
-            disabled={isIndexing}
+            disabled={isIndexing || totalBytes >= ConfigCapBytes}
             className={`inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              isIndexing ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-blue-700 text-white hover:bg-blue-800'
+              (isIndexing || totalBytes >= ConfigCapBytes)
+                ? 'bg-gray-100 text-gray-700'
+                : 'bg-blue-700 text-white hover:bg-blue-800'
             }`}
           >
             {isIndexing ? 'Indexant…' : 'Indexar carpeta'}
@@ -137,8 +167,9 @@ export const Indexer = () => {
         </div>
       </div>
 
-      {indexingStatus && <div>{indexingStatus}</div>}
-      {error && <div>{error}</div>}
+      {error && (
+        <div className="mt-2 text-xs text-red-600">{error}</div>
+      )}
 
       {stats && (
         <div className="mt-4 border-2 border-gray-200 rounded-md pt-4 p-3">
@@ -167,7 +198,7 @@ export const Indexer = () => {
                 <div className="h-4 bg-blue-700" style={{ width: `${usedPercent}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-[11px] text-gray-500">
-                <span>{formatBytes(totalBytes)} / 1 GB</span>
+                <span>{formatBytes(totalBytes)} / {formatBytes(ConfigCapBytes)}</span>
                 <span>{Math.floor(usedPercent)}%</span>
               </div>
             </div>
@@ -184,5 +215,12 @@ export const Indexer = () => {
         </div>
       </div>
     </div>
+    {toastMessage && (
+      <InfoToast
+        message={toastMessage}
+        icon={<CheckCircleOutline fontSize="small" className="text-green-600" />}
+      />
+    )}
+    </>
   )
 }
