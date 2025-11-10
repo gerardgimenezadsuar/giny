@@ -14,7 +14,7 @@ export const ToolHistory = ({ collapsible = false }: { collapsible?: boolean }) 
     const List = () => (
         <div className="mt-1 space-y-0.5">
             {ordered.map((it, idx) => (
-                <div key={`${it.name}-${it.startedAt}-${idx}`} className="flex justify-between text-[10px] text-gray-500">
+                <div key={`${it.name}-${it.startedAt}-${idx}`} className="flex justify-between text-sm text-gray-500">
                     <span className="font-medium">{it.name}</span>
                     <span>{formatSecs((it.endedAt! - it.startedAt))}</span>
                 </div>
@@ -26,7 +26,7 @@ export const ToolHistory = ({ collapsible = false }: { collapsible?: boolean }) 
         const count = ordered.length
         return (
             <details className="group">
-                <summary className="list-none cursor-pointer select-none text-[11px] text-gray-500 hover:text-gray-700">
+                <summary className="list-none cursor-pointer select-none text-sm text-gray-500 hover:text-gray-700">
                     Veure tools utilitzades ({count})
                 </summary>
                 <List />

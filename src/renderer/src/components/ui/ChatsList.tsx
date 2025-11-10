@@ -15,7 +15,7 @@ interface ChatListProps {
 const SectionHeader = ({ title }: { title: string }) => (
     <div className="px-4 py-1">
         <div className={`border-l-2 border-gray-300 pl-2`}>
-            <div className="text-xs text-gray-400 font-medium">
+            <div className="text-sm text-gray-400 font-medium">
                 {title}
             </div>
         </div>
@@ -41,7 +41,7 @@ const ChatItem = ({
             }`}
         >
             <div className="flex items-center space-x-1 flex-1 min-w-0">
-                <span className='text-xs text-gray-700 truncate'>
+                <span className='text-sm text-gray-700 truncate'>
                     {conversation.title}
                 </span>
             </div>
@@ -73,7 +73,7 @@ export const ChatList = ({
     if (filteredConversations.length === 0) {
         return (
             <div className="px-4 py-8 text-center">
-                <p className="text-xs text-gray-500">
+                <p className="text-sm text-gray-500">
                     {searchFilter ? 'No s\'han trobat converses' : 'No hi ha converses'}
                 </p>
             </div>

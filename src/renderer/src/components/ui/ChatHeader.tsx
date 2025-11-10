@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai'
 import { currentConversationAtom } from "@renderer/stores/conversations";
+import { VerticalSplit, ViewArray } from '@mui/icons-material';
 
 
 interface HeaderChatProps {
@@ -20,9 +21,9 @@ export const ChatHeader = ({ documentPanelOpen, onToggleDocumentPanel }: HeaderC
                 <div className="flex items-center space-x-2">
                     <button
                         onClick={onToggleDocumentPanel}
-                        className="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 hover:text-gray-700 transition-all duration-200 flex items-center space-x-2"
+                        className="font-medium text-gray-500 hover:text-gray-700 transition-all duration-200"
                     >
-                        <span>{documentPanelOpen ? 'Ocultar Doc' : 'Mostrar Doc'}</span>
+                        <span>{documentPanelOpen ? <ViewArray/> : <VerticalSplit/>}</span>
                     </button>
                 </div>
             </div>

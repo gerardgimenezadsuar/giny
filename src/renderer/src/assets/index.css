@@ -5,6 +5,7 @@
 @layer base {
     #root {
         @apply h-full;
+        @apply text-base
     }
 
     html, body {
@@ -30,7 +31,7 @@
 
     /* tabs */
     .tab-base {
-        @apply relative py-1 text-sm font-medium transition-colors;
+        @apply relative py-1 font-medium transition-colors;
     }
 
     .tab-underline::after {

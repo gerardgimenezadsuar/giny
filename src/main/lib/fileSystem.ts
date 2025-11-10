@@ -3,6 +3,7 @@ import { join } from 'path'
 import { promises as fs } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import { ConversationIndex } from '@shared/types'
+import path from 'path'
 
 
 // Get the main paths for the app
@@ -125,4 +126,27 @@ export const deleteFile = async (path: string): Promise<void> => {
         console.error(`Error deleting file ${path}:`, error)
         throw error
     }
+}
+
+// Get folder bytes recursively
+export const getFolderSize = async (folderPath: string): Promise<number> => {
+    async function walk(currentPath: string): Promise<number> {
+        try {
+            const dir = await fs.readdir(currentPath, { withFileTypes: true })
+            let total = 0
+            for (const d of dir) {
+                const full = path.join(currentPath, d.name)
+                if (d.isDirectory()) {
+                    total += await walk(full)
+                } else if (d.isFile()) {
+                    const stat = await fs.stat(full)
+                    total += stat.size
+                }
+            }
+            return total
+        } catch {
+            return 0
+        }
+    }
+    return walk(folderPath)
 }

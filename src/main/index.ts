@@ -22,7 +22,8 @@ import {
     loadSettings,
     updateSettings,
     getSecureApiKey,
-    setSecureApiKey
+    setSecureApiKey,
+    getFolderSize
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile } from './lib/rag'
 
@@ -149,6 +150,7 @@ app.whenReady().then(async () => {
   // Files helpers
   ipcMain.handle('files:openPath', (_evt, filePath: string) => shell.openPath(filePath))
   ipcMain.handle('files:showInFolder', (_evt, filePath: string) => shell.showItemInFolder(filePath))
+  ipcMain.handle('files:getFolderSize', (_evt, folderPath: string) => getFolderSize(folderPath))
 
   createWindow()
 

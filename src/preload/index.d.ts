@@ -55,6 +55,7 @@ export interface IElectronAPI {
   files: {
     openPath: (filePath: string) => Promise<string>
     showInFolder: (filePath: string) => Promise<void>
+    getFolderSize: (folderPath: string) => Promise<number>
   }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void

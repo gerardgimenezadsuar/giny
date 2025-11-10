@@ -1,10 +1,15 @@
 import { KeyboardArrowDown } from '@mui/icons-material'
 
+type SettingsOption = { label: string; value: string | number }
+
 type SettingsSelectorProps = {
     label: string
     description?: string
-    value: string
+    value?: string
     className?: string
+    options?: SettingsOption[]
+    selectedValue?: string | number
+    onChange?: (value: string | number) => void
 }
 
 type SettingsToggleProps = {
@@ -15,20 +20,32 @@ type SettingsToggleProps = {
 	className?: string
 }
 
-export const SettingsSelector = ({ label, description, value, className }: SettingsSelectorProps) => {
+export const SettingsSelector = ({ label, description, value, className, options, selectedValue, onChange }: SettingsSelectorProps) => {
     return (
         <div className={`col-span-2 grid items-start gap-x-8 gap-y-1 ${className ?? ''}`} style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
             <div className="py-3">
-                <div className="text-sm font-medium text-gray-600">{label}</div>
+                <div className="font-medium text-gray-600">{label}</div>
                 {description && (
-                    <p className="text-xs text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
+                    <p className="text-sm text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
                 )}
             </div>
             <div className="py-3">
-                <div className="inline-flex items-center gap-1 px-1 py-0.5 text-sm text-gray-700 select-none cursor-default">
-                    <span>{value}</span>
-                    <KeyboardArrowDown className="text-gray-500" fontSize="small" />
-                </div>
+                {options && options.length > 0 ? (
+                    <select
+                        value={selectedValue as any}
+                        onChange={(e) => onChange?.(isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value))}
+                        className="border-b-2 border-gray-300 focus:border-blue-700 bg-transparent outline-none px-1 py-1"
+                    >
+                        {options.map((opt) => (
+                            <option key={String(opt.value)} value={opt.value}>{opt.label}</option>
+                        ))}
+                    </select>
+                ) : (
+                    <div className="inline-flex items-center gap-1 px-1 py-0.5 text-gray-700 select-none cursor-default">
+                        <span>{value}</span>
+                        <KeyboardArrowDown className="text-gray-500" fontSize="small" />
+                    </div>
+                )}
             </div>
         </div>
     )
@@ -38,9 +55,9 @@ export const SettingsToggle = ({ checked, onChange, label, description, classNam
     return (
         <div className={`col-span-2 grid items-start gap-x-8 gap-y-1 ${className ?? ''}`} style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
             <div className="py-3">
-                <div className="text-sm font-medium text-gray-600">{label}</div>
+                <div className="font-medium text-gray-600">{label}</div>
                 {description && (
-                    <p className="text-xs text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
+                    <p className="text-sm text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
                 )}
             </div>
             <div className="py-3">

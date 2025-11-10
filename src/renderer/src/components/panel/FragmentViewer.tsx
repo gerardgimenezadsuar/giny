@@ -13,15 +13,15 @@ export const FragmentViewer = () => {
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
                     <div className="min-w-0">
-                        <div className="text-sm font-medium text-gray-800 truncate">
+                        <div className="text-base font-medium text-gray-800 truncate">
                             {selectedCitation.name || "Document sense títol"}
                         </div>
                     </div>
-                    <span className="items-center text-xs text-gray-500">
+                    <span className="items-center text-sm text-gray-500">
                         <span>Fragment: {selectedCitation.chunkIndex}</span>
                     </span>
                 </div>
-                <pre className="text-sm bg-gray-50 border rounded p-3">
+                <pre className="bg-gray-50 border rounded p-3">
                     {selectedCitation.content}
                 </pre>
             </div>

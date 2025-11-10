@@ -19,6 +19,18 @@ export const getEstimatedLoadTime = (model: any) => {
     return 7
 }
 
+export const formatBytes = (bytes: number): string => {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB']
+    let value = bytes
+    let unitIndex = 0
+    while (value >= 1024 && unitIndex < units.length - 1) {
+      value /= 1024
+      unitIndex++
+    }
+    const decimals = value < 10 && unitIndex > 0 ? 1 : 0
+    return `${value.toFixed(decimals)} ${units[unitIndex]}`
+}
+
 // docs paths
 export const compactDir = (dir: string): string => {
     if (!dir) return ''
@@ -26,4 +38,19 @@ export const compactDir = (dir: string): string => {
     if (parts.length <= 2) return dir
     const lastTwo = parts.slice(-2).join('/')
     return `…/${lastTwo}/`
+}
+
+export const splitPathFromFileName = (pathString: string): { dir: string; name: string } => {
+    const parts = pathString.split(/[\/\\]/)
+    const name = parts.pop() || ''
+    const dir = pathString.slice(0, pathString.length - name.length)
+    return { dir, name }
+}
+
+export const getLastFolder = (dirPath: string): string => {
+    const parts = dirPath
+        .replace(/[\/]+$/, '')
+        .split(/[\/\\]/)
+        .filter(Boolean)
+    return parts.length ? parts[parts.length - 1] : dirPath
 }

@@ -39,7 +39,7 @@ export const MessageBubble = React.memo(({ message, isLastAssistant = false }: M
                 </div>
                 
                 {/* message content */}
-                <div className={`text-sm leading-relaxed ${
+                <div className={`leading-relaxed ${
                     isUser 
                         ? 'px-4 py-3 rounded-2xl bg-blue-700 text-white' 
                         : 'text-gray-800'
