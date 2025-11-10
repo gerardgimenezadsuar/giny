@@ -26,3 +26,12 @@ export const docPanelOpenAtom = atom<boolean>(false)
 
 export type DocPanelTabId = 0 | 1 | 2
 export const docPanelActiveTabAtom = atom<DocPanelTabId>(0)
+
+// settings
+export type SettingsTabId = 0 | 1 | 2
+export const SETTINGS_TABS = {
+	general: 0,
+	models: 1,
+	capacity: 2,
+} as const
+export const settingsActiveTabAtom = atom<SettingsTabId>(0)
