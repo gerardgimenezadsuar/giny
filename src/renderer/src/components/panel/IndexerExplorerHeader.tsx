@@ -14,11 +14,11 @@ export const IndexerExplorerHeader = ({ query, onQueryChange }: Props) => {
                 <div className="flex-1 min-w-0">
                     <div className="group relative">
                         <div className="flex items-center gap-2 rounded-md bg-gray-50 ring-1 ring-gray-100 group-hover:ring-gray-200 focus-within:ring-blue-700 transition-colors">
-                            <Search className="ml-2 text-gray-500 !text-[16px]" />
+                            <Search className="ml-2 text-gray-500 !text-base" />
                             <input
                                 type="text"
                                 placeholder="Cercar…"
-                                className="w-full bg-transparent border-0 outline-none text-xs text-gray-900 placeholder:text-gray-400 py-1.5 pr-2"
+                                className="w-full bg-transparent border-0 outline-none text-sm text-gray-900 placeholder:text-gray-400 py-1.5 pr-2"
                                 aria-label="Cercar"
                                 value={query}
                                 onChange={(e) => onQueryChange(e.target.value)}

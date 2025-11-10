@@ -61,7 +61,7 @@ export const MarkdownResponse: React.FC<MarkdownResponseProps> = ({ content, var
                         return (
                             <div className="rounded-md overflow-hidden border border-gray-200">
                                 {lang && (
-                                    <div className="px-3 py-1 text-[10px] bg-gray-100 text-gray-600">
+                                    <div className="px-3 py-1 text-xs bg-gray-100 text-gray-600">
                                         {lang}
                                     </div>
                                 )}

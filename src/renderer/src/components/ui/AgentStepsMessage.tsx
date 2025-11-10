@@ -42,7 +42,7 @@ export const AgentStepsMessage = ({ steps = [], contextFiles = [] }: AgentStepsM
 		return (
 			<div className="mt-4 max-w-3xl">
 				<span className="text-gray-600 font-medium">Fragments de text rellevants:</span>
-				<ol className="text-xs text-gray-600 list-none">
+				<ol className="text-sm text-gray-600 list-none">
                     {contextFiles.map((f, idx) => (
 					<li 
 						key={`${f.name}-${idx}`} 
@@ -53,7 +53,7 @@ export const AgentStepsMessage = ({ steps = [], contextFiles = [] }: AgentStepsM
 						onClick={() => handleOpenCitation(f)}>
 							<div className="flex items-start gap-2">
                                 <span className="inline-flex items-center justify-center w-5 h-5 rounded-lg 
-                                    bg-gray-200 text-gray-700 text-xs font-medium group-aria-selected:bg-blue-600 group-aria-selected:text-white">{idx + 1}
+                                    bg-gray-200 text-gray-700 text-sm font-medium group-aria-selected:bg-blue-600 group-aria-selected:text-white">{idx + 1}
 								</span>
 								<span className="font-medium">{f.name}</span>
 							</div>
@@ -92,12 +92,12 @@ export const AgentStepsMessage = ({ steps = [], contextFiles = [] }: AgentStepsM
 
 	return (
 		<div className="mb-2 max-w-3xl">
-			<ul className="list-disc list-outside ml-4 text-xs text-gray-600">
+			<ul className="list-disc list-outside ml-4 text-sm text-gray-600">
 				{displayFiles.map((f, idx) => (
 					<li key={`${f.name}-${idx}`} className="leading-relaxed">
 						<span className="font-medium">{f.name}</span>
 						{typeof f.weight === 'number' && (
-							<span className="text-xs text-gray-500"> ({f.weight.toFixed(2)})</span>
+							<span className="text-sm text-gray-500"> ({f.weight.toFixed(2)})</span>
 						)}
 					</li>
 				))}

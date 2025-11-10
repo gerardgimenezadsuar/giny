@@ -58,7 +58,7 @@ export const ChatOptionsModal = ({
                     className="flex items-center p-2 border-b border-gray-300 rounded hover:bg-gray-50 cursor-pointer transition-colors"
                     onClick={() => conversation && handlePinChat(conversation)}
                 >
-                    <span className="text-xs text-gray-700">
+                    <span className="text-red-700">
                         {conversation?.isPinned ? 'Desmarcar' : 'Destacar'}
                     </span>
                 </div>
@@ -66,7 +66,7 @@ export const ChatOptionsModal = ({
                     className="flex items-center p-2 rounded hover:bg-gray-50 cursor-pointer transition-colors"
                     onClick={() => conversation && handleRenameChat(conversation)}
                 >
-                    <span className="text-xs text-gray-700">Renombrar</span>
+                    <span className="text-gray-700">Renombrar</span>
                 </div>
                 <div
                     className={`flex items-center p-2 rounded transition-colors ${
@@ -76,7 +76,7 @@ export const ChatOptionsModal = ({
                     }`}
                     onClick={() => !isDeleting && conversation && handleDeleteChat(conversation)}
                 >
-                    <span className={`text-xs ${isDeleting ? 'text-gray-500' : 'text-red-600'}`}>
+                    <span className={`${isDeleting ? 'text-gray-500' : 'text-red-600'}`}>
                         {isDeleting ? 'Eliminant...' : 'Eliminar'}
                     </span>
                 </div>

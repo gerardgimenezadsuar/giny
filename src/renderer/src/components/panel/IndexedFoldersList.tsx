@@ -97,7 +97,7 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 	return (
 		<div className="mt-2">
 			{statusMessage ? (
-				<div className="text-xs text-gray-500 py-2">{statusMessage}</div>
+				<div className="text-sm text-gray-500 py-2">{statusMessage}</div>
 			) : (
 				<div className="space-y-2">
 					{folderEntries.map(({ dir, files, totalSize }) => (
@@ -112,15 +112,15 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
                                         <div
                                             className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-600 text-white shrink-0"
                                         >
-                                            <Folder className="!text-[16px]" />
+                                            <Folder className="!text-base" />
                                         </div>
 										<div className="min-w-0 text-left">
-											<span className="block text-sm font-medium text-gray-900 truncate">{getLastFolder(dir)}</span>
-											<span className="block text-[11px] text-gray-500 truncate" title={dir}>{compactDir(dir)}</span>
+											<span className="block font-medium text-gray-900 truncate">{getLastFolder(dir)}</span>
+                                            <span className="block text-sm text-gray-500 truncate" title={dir}>{compactDir(dir)}</span>
 										</div>
 									</div>
                                     <div className="flex items-center gap-2 flex-shrink-0">
-                                        <div className="text-[11px] text-gray-500 flex items-center gap-2">
+                                        <div className="text-sm text-gray-500 flex items-center gap-2">
                                             <span>{files.length} fitxers</span>
                                             <span>·</span>
                                             <span>{formatBytes(totalSize)}</span>
@@ -153,13 +153,13 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
                                                         onClick={() => window.files.openPath(f.path)}
                                                         title="Obrir fitxer"
                                                     >
-                                                        <div className="text-gray-700 text-xs truncate flex items-center gap-2 h-6">
-                                                            <InsertDriveFile className="!text-[14px] text-gray-400 shrink-0" />
+                                                        <div className="text-gray-700 text-sm truncate flex items-center gap-2 h-6">
+                                                            <InsertDriveFile className="text-gray-400 shrink-0" fontSize="small"/>
                                                             <span className="truncate">{f.name}</span>
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center gap-2 flex-shrink-0 h-6">
-                                                        <span className="text-right text-[10px] text-gray-500">
+                                                        <span className="text-right text-xs text-gray-500">
                                                             {typeof f.size === 'number' ? `${(f.size / 1024).toFixed(0)} KB` : ''}
                                                         </span>
                                                         <button

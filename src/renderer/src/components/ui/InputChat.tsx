@@ -56,7 +56,7 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                     onChange={(e) => setMessageText(e.target.value)}
                     onKeyDown={handleKeyPress}
                     placeholder={getPlaceholder()}
-                    className={`w-full px-6 py-4 text-sm border rounded-2xl 
+                    className={`w-full px-6 py-4 border rounded-2xl 
                         shadow-sm resize-none focus:outline-none transition-all duration-200
                         ${isInputDisabled 
                             ? 'border-gray-200 bg-gray-50 text-gray-400' 
@@ -71,7 +71,7 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                     <div className="bg-gray-100 px-3 py-1 rounded-full relative overflow-hidden">
                         <div className="flex items-center space-x-2">
                             <BlurOnOutlined className="text-gray-500"/>
-                            <span className="text-xs text-gray-600">
+                            <span className="text-sm text-gray-600">
                                 {selectedModel ? selectedModel.name : "Cap model seleccionat"}
                             </span>
                         </div>
@@ -107,7 +107,7 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                     >
                         <Storage fontSize="small" className={enableRag ? 'text-blue-600' : 'text-gray-400'} />
                         {enableRag && (
-                            <span className="text-xs mx-2">Context</span>
+                            <span className="text-sm mx-2">Context</span>
                         )}
                     </button>
                 </div>

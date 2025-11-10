@@ -66,7 +66,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
         `}>
             <div className="flex items-center justify-between p-4">
                 {isOpen && (
-                    <span className="text-lg font-bold pl-2 text-blue-700">Admin XAT</span>
+                    <span className="text-xl font-bold pl-2 text-blue-700">Admin XAT</span>
                 )}
                 <button
                     onClick={onToggle}
@@ -81,7 +81,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 <button
                     onClick={handleNewConversation}
                     className={`
-                        w-full py-2 px-3 text-sm font-medium transition-colors flex items-center rounded-md
+                        w-full py-2 px-3 font-medium transition-colors flex items-center rounded-md
                         ${isOpen 
                             ? 'text-gray-100 bg-blue-700 border border-gray-300 hover:bg-blue-800' 
                             : 'text-blue-700 bg-transparent border-transparent hover:text-blue-900'
@@ -100,7 +100,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                         setDocPanelActiveTab(0)
                         setDocPanelOpen(true)
                     }}
-                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-sm flex items-center gap-2'}`}
                     aria-pressed={mainView === MAIN_VIEWS.main && docPanelOpen && docPanelActiveTab === 0}
                 >
                     <Storage className="text-gray-500" fontSize="small"/>
@@ -118,7 +118,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             onClick={() => setModalModelsOpen(true)}
                         >
                             <BlurOnOutlined className="text-gray-500 w-4 h-4 flex-shrink-0"/>
-                            <span className="text-xs text-gray-600 truncate flex-1">
+                            <span className="text-sm text-gray-600 truncate flex-1">
                                 {selectedModel ? selectedModel.name : "Seleccionar model"}
                             </span>
                             <KeyboardArrowDown className="text-gray-500 w-3 h-3 flex-shrink-0"/>
@@ -164,7 +164,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             <div className={`mt-auto p-2 ${!isOpen && 'flex justify-center'}`}>
                 <button
                     onClick={() => setMainView(MAIN_VIEWS.settings)}
-                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-xs flex items-center gap-2'}`}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-sm flex items-center gap-2'}`}
                     aria-label="Configuració"
                     aria-pressed={mainView === MAIN_VIEWS.settings}
                 >

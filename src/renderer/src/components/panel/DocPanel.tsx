@@ -62,7 +62,7 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
                 </div>
 
                 <div
-                    className="flex-1 overflow-y-auto overflow-x-hidden text-sm px-4"
+                    className="flex-1 overflow-y-auto overflow-x-hidden px-4"
                 >
                     {renderActiveTab()}
                 </div>

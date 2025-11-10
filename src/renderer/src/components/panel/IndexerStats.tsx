@@ -130,13 +130,13 @@ export const IndexerStats = () => {
         <>
         <div className="p-2 pb-4">
             <div>
-                <span className="text-sm font-semibold text-gray-900">Base de dades local de RAG</span>
-                <p className="text-xs text-gray-600">Selecciona una carpeta per generar i actualitzar el context de RAG</p>
+                <span className="font-semibold text-gray-900">Base de dades local de RAG</span>
+                <p className="text-sm text-gray-600">Selecciona una carpeta per generar i actualitzar el context de RAG</p>
                 <div className="mt-4">
                     <button
                         onClick={handleIndexFolder}
                         disabled={isIndexing || totalBytes >= ConfigCapBytes}
-                        className={`inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                        className={`inline-flex items-center px-3 py-1.5 font-medium rounded-md transition-colors ${
                             (isIndexing || totalBytes >= ConfigCapBytes)
                                 ? 'bg-gray-100 text-gray-700'
                                 : 'bg-blue-700 text-white hover:bg-blue-800'
@@ -148,23 +148,23 @@ export const IndexerStats = () => {
             </div>
 
             {error && (
-                <div className="mt-2 text-xs text-red-600">{error}</div>
+                <div className="mt-2 text-sm text-red-600">{error}</div>
             )}
 
             {stats && (
                 <div className="mt-4 border-2 border-gray-200 rounded-md pt-4 p-3">
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-2 text-gray-500">
                         <div className="text-center">
-                            <div className="text-base font-semibold text-gray-900">{stats.totalFiles}</div>
-                            <span className="text-xs text-gray-500">Arxius</span>
+                            <div className="text-lg font-semibold text-gray-900">{stats.totalFiles}</div>
+                            <span>Arxius</span>
                         </div>
                         <div className="text-center">
-                            <div className="text-base font-semibold text-gray-900">{stats.totalChunks}</div>
-                            <span className="text-xs text-gray-500">Chunks</span>
+                            <div className="text-lg font-semibold text-gray-900">{stats.totalChunks}</div>
+                            <span>Chunks</span>
                         </div>
                         <div className="text-center">
-                            <div className="text-base font-semibold text-gray-900">{stats.indexedFolders.length}</div>
-                            <span className="text-xs text-gray-500">Carpetes</span>
+                            <div className="text-lg font-semibold text-gray-900">{stats.indexedFolders.length}</div>
+                            <span>Carpetes</span>
                         </div>
                     </div>
                 </div>
@@ -177,7 +177,7 @@ export const IndexerStats = () => {
                             <div className="h-4 bg-gray-200">
                                 <div className="h-4 bg-blue-700" style={{ width: `${usedPercent}%` }} />
                             </div>
-                            <div className="mt-2 flex justify-between text-[11px] text-gray-500">
+                            <div className="mt-2 flex justify-between text-xs text-gray-500">
                                 <span>{formatBytes(totalBytes)} / {formatBytes(ConfigCapBytes)}</span>
                                 <span>{Math.floor(usedPercent)}%</span>
                             </div>
@@ -187,7 +187,7 @@ export const IndexerStats = () => {
                         <button
                             onClick={handleClearData}
                             disabled={isIndexing}
-                            className="text-xs font-medium text-gray-600 hover:text-red-700 disabled:opacity-50"
+                            className="text-sm font-medium text-gray-600 hover:text-red-700 disabled:opacity-50"
                         >
                             Eliminar dades
                         </button>

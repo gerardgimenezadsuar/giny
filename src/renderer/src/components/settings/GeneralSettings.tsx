@@ -37,8 +37,8 @@ export const GeneralSettings = () => {
 			<div className="col-span-2">
 				<div className="grid items-start gap-x-8 gap-y-1" style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
 					<div className="py-3">
-						<div className="text-sm font-medium text-gray-600">Clau API d&apos;OpenAI</div>
-						<p className="text-xs text-gray-500 max-w-[60ch] pr-6 mt-1">Utilitza openAI per indexar documents i fer cerques semàntiques.</p>
+						<div className="font-medium text-gray-600">Clau API d&apos;OpenAI</div>
+						<p className="text-sm text-gray-500 max-w-[60ch] pr-6 mt-1">Utilitza openAI per indexar documents i fer cerques semàntiques.</p>
 					</div>
 					<div className="py-3">
 						<div className="flex items-center gap-3">
@@ -49,7 +49,7 @@ export const GeneralSettings = () => {
 									onChange={(e) => setApiKey(e.target.value)}
 									placeholder="sk- . . ."
 									aria-label="Clau API d'OpenAI"
-									className={`w-full pr-10 py-2 text-sm text-gray-900
+									className={`w-full pr-10 py-2 text-gray-900
 										bg-transparent border-0 border-b-2 border-gray-300
 										focus:outline-none focus:ring-0 focus:border-blue-700
 										placeholder:text-gray-400 transition-all duration-150
@@ -70,7 +70,7 @@ export const GeneralSettings = () => {
 							</div>
 						<button
 							type="button"
-							className="text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors cursor-pointer px-2 py-1"
+							className="font-medium text-gray-500 hover:text-gray-700 transition-colors cursor-pointer px-2 py-1"
 							onClick={async () => {
 								try {
 									const ok = await window.api.setApiKey(apiKey)

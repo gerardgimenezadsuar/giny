@@ -73,7 +73,7 @@ export const ModelSelector = ({
                             <div className="flex items-center space-x-2">
                                 <div className="flex flex-col">
                                     <div className="flex items-center space-x-2">
-                                    <span className={`text-xs text-gray-700 ${selectedModel?.id === model.id && 'font-medium'}`}>
+                                    <span className={`text-sm text-gray-700 ${selectedModel?.id === model.id && 'font-medium'}`}>
                                         {model.name}
                                     </span>
                                     {loadedModels.includes(model.id) && (
@@ -81,7 +81,7 @@ export const ModelSelector = ({
                                     )}
                                     </div>
                                     {model.size && (
-                                        <span className="text-xs text-gray-500">
+                                        <span className="text-sm text-gray-500">
                                             {model.size} GB
                                         </span>
                                     )}
