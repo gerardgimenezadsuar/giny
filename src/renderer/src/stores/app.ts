@@ -26,6 +26,7 @@ export const docPanelOpenAtom = atom<boolean>(false)
 
 export type DocPanelTabId = 0 | 1 | 2
 export const docPanelActiveTabAtom = atom<DocPanelTabId>(0)
+export const docPanelWidthAtom = atom<number>(420)
 
 // settings
 export type SettingsTabId = 0 | 1 | 2

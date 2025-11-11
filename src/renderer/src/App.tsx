@@ -3,7 +3,7 @@ import { useAtom } from 'jotai'
 import { AppRouter } from "@/components"
 import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { loadConversationsIndexAtom } from '@/stores/conversations'
-import { isLoadingAtom, ragEnabledAtom } from '@/stores/app'
+import { isLoadingAtom, ragEnabledAtom, docPanelWidthAtom } from '@/stores/app'
 
 function App(): React.JSX.Element {
 
@@ -15,6 +15,7 @@ function App(): React.JSX.Element {
   const [, activateModel] = useAtom(activateModelAtom)
   const [, setAppLoading] = useAtom(isLoadingAtom)
   const [, setRagEnabled] = useAtom(ragEnabledAtom)
+  const [, setDocPanelWidth] = useAtom(docPanelWidthAtom)
 
   useEffect(() => {
     const initializeApp = async () => {
@@ -26,6 +27,9 @@ function App(): React.JSX.Element {
         const settings = await window.settings.get()
         if (settings?.ragContextEnabled !== undefined) {
           setRagEnabled(settings.ragContextEnabled)
+        }
+        if (settings?.docPanelWidth !== undefined) {
+          setDocPanelWidth(settings.docPanelWidth)
         }
         if (settings?.selectedModelId) {
           const models = await window.models.getModels()

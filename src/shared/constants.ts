@@ -22,3 +22,7 @@ export const MAIN_VIEWS = {
     main: 'main',
     settings: 'settings',
 }
+
+// UI layout
+export const MIN_DOC_WIDTH = 280 // px
+export const MIN_MAIN_WIDTH = 560 // px

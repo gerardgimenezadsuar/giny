@@ -21,7 +21,7 @@ export const FragmentViewer = () => {
                         <span>Fragment: {selectedCitation.chunkIndex}</span>
                     </span>
                 </div>
-                <pre className="bg-gray-50 border rounded p-3">
+                <pre className="bg-gray-50 border rounded p-3 whitespace-pre-wrap overflow-y-auto overflow-x-hidden">
                     {selectedCitation.content}
                 </pre>
             </div>

@@ -164,4 +164,5 @@ export interface AppSettings {
     selectedModelId?: string
     ragContextEnabled?: boolean
     ContextCapBytes?: number
+    docPanelWidth?: number
 }
