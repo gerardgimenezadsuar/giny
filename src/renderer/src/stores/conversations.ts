@@ -6,6 +6,7 @@ import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
 import { selectedCitationAtom } from './rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
 import { generateResponseAtom } from './models'
+import { notify } from '@renderer/hooks/useNotification'
 
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
@@ -368,6 +369,12 @@ export const sendUserMessageAtom = atom(
                     }
                     
                     await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
+
+                    try {
+                        await notify('Resposta rebuda', 'Has rebut una resposta del model')
+                    } catch {
+                        // ignore
+                    }
 
                     // auto open docPanel after response
                     if (lastRagResults && Array.isArray(lastRagResults) && lastRagResults.length > 0) {

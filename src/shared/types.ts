@@ -165,6 +165,7 @@ export interface AppSettings {
     ragContextEnabled?: boolean
     ContextCapBytes?: number
     ragTopK?: number
+    notificationsEnabled?: boolean
     docPanelWidth?: number
     modelConfigMode?: 'global' | 'perModel'
     globalModelConfig?: ModelConfig

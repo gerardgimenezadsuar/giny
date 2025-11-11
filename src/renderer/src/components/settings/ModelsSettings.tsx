@@ -4,9 +4,7 @@ import { useAtom, useSetAtom } from 'jotai'
 import { SettingsSelector, SettingsSlider } from './SettingsUtilities'
 import { MODEL_DEFAULTS } from '@shared/constants'
 import { ModelConfig } from '@shared/types'
-import { availableModelsAtom, selectedModelAtom, fetchAvailableModelsAtom, loadedModelsAtom, selectModelAtom } from '@renderer/stores/models'
-import { CheckCircle, RadioButtonUnchecked, DeleteOutline } from '@mui/icons-material'
-import { formatBytes } from '@renderer/func'
+import { availableModelsAtom, selectedModelAtom, fetchAvailableModelsAtom } from '@renderer/stores/models'
 import { ModelsList } from './ModelsList'
 
 

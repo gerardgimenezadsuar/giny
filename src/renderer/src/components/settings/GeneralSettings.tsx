@@ -6,18 +6,21 @@ import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constan
 export const GeneralSettings = () => {
 
     const [language] = useState<string>('Català')
-	const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(false)
+	const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true)
 	const [ragTopK, setRagTopK] = useState<number>(DEFAULT_RAG_TOP_K)
 
 	useEffect(() => {
 		(async () => {
 			try {
 				const s = await window.settings.get()
+				if (typeof s?.notificationsEnabled === 'boolean') {
+					setNotificationsEnabled(s.notificationsEnabled)
+				}
 				if (s?.ragTopK && typeof s.ragTopK === 'number') {
 					setRagTopK(s.ragTopK)
 				}
 			} catch (e) {
-				console.error('Error loading settings (ragTopK):', e)
+				console.error('Error loading settings (ragTopK/notifications):', e)
 			}
 		})()
 	}, [])
@@ -46,8 +49,15 @@ export const GeneralSettings = () => {
 			<SettingsToggle
                 label='Notificacions'
                 checked={notificationsEnabled}
-                onChange={setNotificationsEnabled}
-                description='Rep notificacions quan el model hagi acabat la resposta'
+                onChange={async (next) => {
+					setNotificationsEnabled(next)
+					try {
+						await window.settings.update({ notificationsEnabled: next })
+					} catch (err) {
+						console.error('Error saving notificationsEnabled:', err)
+					}
+				}}
+                description='Rep notificacions quan finalitzi el procés (respostes o indexat)'
             />
 		</div>
 	)

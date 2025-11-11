@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     ragContextEnabled: false,
     ContextCapBytes: DEFAULT_CONTEXT_CAP,
     ragTopK: DEFAULT_RAG_TOP_K,
+    notificationsEnabled: true,
     modelConfigMode: 'global',
     globalModelConfig: MODEL_DEFAULTS,
     modelConfigs: {}

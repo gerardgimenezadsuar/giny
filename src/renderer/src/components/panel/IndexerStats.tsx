@@ -8,6 +8,7 @@ import { formatBytes } from '@renderer/func'
 import { CheckCircleOutline } from '@mui/icons-material'
 
 import { InfoToast } from '../ui'
+import { notify } from '@renderer/hooks/useNotification'
  
 
 export const IndexerStats = () => {
@@ -85,18 +86,14 @@ export const IndexerStats = () => {
                 console.error('Error calculant la mida de la carpeta:', e)
             }
 
-            const apiKey = await window.api.getApiKey()
-            if (!apiKey) {
-                throw new Error("Clau d'API d'OpenAI no configurada. Configura-la a la pestanya General.")
-            }
-            // TODO: Canviar error a la nova forma d'indexació sense api key
-
-            const result = await window.rag.indexFolder(folderPath, apiKey)
+            const result = await window.rag.indexFolder(folderPath)
             setToastMessage(`S'han indexat ${result.totalFiles} fitxers (${result.totalChunks} chunks)`) 
             
             if (result.failedFiles.length > 0) {
                 setError(`Atenció: ${result.failedFiles.length} fitxers no s'han pogut indexar`)
             }
+
+            await notify('Indexat completat', `Arxius: ${result.totalFiles} · Chunks: ${result.totalChunks}${result.failedFiles.length ? ` · Errors: ${result.failedFiles.length}` : ''}`)
 
             await loadStats()
             setRagFiles(null)
