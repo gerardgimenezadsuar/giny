@@ -36,10 +36,10 @@ try {
   contextBridge.exposeInMainWorld('rag', {
     isAvailable: () => ipcRenderer.invoke('rag:isAvailable'),
     selectFolder: () => ipcRenderer.invoke('rag:selectFolder'),
-    indexFolder: (folderPath: string, apiKey: string) =>
-      ipcRenderer.invoke('rag:indexFolder', folderPath, apiKey),
-    search: (query: string, apiKey: string, topK?: number) =>
-      ipcRenderer.invoke('rag:search', query, apiKey, topK),
+    indexFolder: (folderPath: string) =>
+      ipcRenderer.invoke('rag:indexFolder', folderPath),
+    search: (query: string, topK?: number) =>
+      ipcRenderer.invoke('rag:search', query, topK),
     getStats: () => ipcRenderer.invoke('rag:getStats'),
     clear: () => ipcRenderer.invoke('rag:clear'),
     listFiles: () => ipcRenderer.invoke('rag:listFiles'),

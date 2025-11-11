@@ -1,5 +1,6 @@
 import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
+import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
 import { selectedModelAtom } from './models'
 import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
 import { selectedCitationAtom } from './rag'
@@ -318,11 +319,19 @@ export const sendUserMessageAtom = atom(
                     let lastRagResults: RagSearchResult[] | null = null
                     if (ragEnabled) {
                         set(pushAgentStepAtom, { type: 'rag', message: 'Cercant context rellevant...', details: { step: 1 } })
-                        const apiKey = await window.api.getApiKey()
                         const available = await window.rag.isAvailable()
-                        if (available && apiKey) {
+                        if (available) {
                             try {
-                                const results = await window.rag.search(messageContent, apiKey, 5)
+                                let k = DEFAULT_RAG_TOP_K
+                                try {
+                                    const s = await window.settings.get()
+                                    if (s && typeof s.ragTopK === 'number') {
+                                        k = Math.max(MIN_RAG_TOP_K, Math.min(MAX_RAG_TOP_K, s.ragTopK))
+                                    }
+                                } catch (e) {
+                                    console.error('Error loading ragTopK from settings:', e)
+                                }
+                                const results = await window.rag.search(messageContent, k)
                                 lastRagResults = results
                                 const toBaseName = (p: string) => p.split(/[\\\/]/).pop() || p
                                 set(pushAgentStepAtom, { type: 'rag', message: `S'han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath), fileInfos: results.map((r: any) => ({ name: toBaseName(r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })) } })
@@ -340,7 +349,7 @@ export const sendUserMessageAtom = atom(
                                 set(pushAgentStepAtom, { type: 'processing', message: 'Error cercant context, continuant sense RAG', details: { step: 2 } })
                             }
                         } else {
-                            set(pushAgentStepAtom, { type: 'processing', message: 'RAG no disponible o falta API key', details: { step: 1 } })
+                            set(pushAgentStepAtom, { type: 'processing', message: 'RAG no disponible', details: { step: 1 } })
                         }
                     }
 
@@ -365,7 +374,7 @@ export const sendUserMessageAtom = atom(
                         const first = lastRagResults[0] as any
                         const name = (first.filePath.split(/[\\\/]/).pop() || first.filePath) as string
                         set(selectedCitationAtom, { content: first.content, name, chunkIndex: first.chunkIndex, similarity: first.similarity, index: `${first.filePath}#${first.chunkIndex}` })
-                        set(docPanelActiveTabAtom, 2)
+                        set(docPanelActiveTabAtom, 1)
                         set(docPanelOpenAtom, true)
                     }
                 } catch (error) {

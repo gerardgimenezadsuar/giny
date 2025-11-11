@@ -111,11 +111,11 @@ app.whenReady().then(async () => {
 
   // RAG event handlers
   ipcMain.handle('rag:isAvailable', () => isRagAvailable())
-  ipcMain.handle('rag:indexFolder', (_, folderPath: string, apiKey: string) =>
-    indexFolder(folderPath, apiKey)
+  ipcMain.handle('rag:indexFolder', (_, folderPath: string) =>
+    indexFolder(folderPath)
   )
-  ipcMain.handle('rag:search', (_, query: string, apiKey: string, topK?: number) =>
-    searchRag(query, apiKey, topK)
+  ipcMain.handle('rag:search', (_, query: string, topK?: number) =>
+    searchRag(query, topK)
   )
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())
