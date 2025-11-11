@@ -1,6 +1,6 @@
 import { KeyboardArrowDown } from '@mui/icons-material'
 
-type SettingsOption = { label: string; value: string | number }
+type SettingsOption = { label: string; value: string | number; disabled?: boolean }
 
 type SettingsSelectorProps = {
     label: string
@@ -29,7 +29,7 @@ export const SettingsSelector = ({ label, description, value, className, options
                         className="border-b-2 border-gray-300 focus:border-blue-700 bg-transparent outline-none px-1 py-1"
                     >
                         {options.map((opt) => (
-                            <option key={String(opt.value)} value={opt.value}>{opt.label}</option>
+                            <option key={String(opt.value)} value={opt.value} disabled={!!opt.disabled}>{opt.label}</option>
                         ))}
                     </select>
                 ) : (

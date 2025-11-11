@@ -166,4 +166,7 @@ export interface AppSettings {
     ContextCapBytes?: number
     ragTopK?: number
     docPanelWidth?: number
+    modelConfigMode?: 'global' | 'perModel'
+    globalModelConfig?: ModelConfig
+    modelConfigs?: Record<string, ModelConfig>
 }
