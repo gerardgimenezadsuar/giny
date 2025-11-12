@@ -53,12 +53,6 @@ export const CapacitySettings = () => {
             />
 
             <SettingsSelector
-                label="Límit de cerques web"
-                description="Restringeix el nombre de cerques pel Web Search per sessió."
-                value="Limitat"
-            />
-
-            <SettingsSelector
                 label="Ús de GPU"
                 description="Defineix un límit d'ús de la GPU per a tasques intensives."
                 value="Moderat"

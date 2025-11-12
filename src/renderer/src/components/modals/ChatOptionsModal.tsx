@@ -1,8 +1,9 @@
-import { FloatingModal } from '../ui/FloatingModal'
-import { ConversationSummary } from '@shared/types'
+import { useEffect, useRef, useState } from 'react'
 import { useAtom } from 'jotai'
-import { useEffect, useState } from 'react'
+import { ConversationSummary } from '@shared/types'
 import { pinConversationAtom, deleteConversationAtom, renameConversationAtom } from '../../stores/conversations'
+import { useClickOutside } from '../../hooks/useClickOutside'
+import { useAnchoredPosition } from '../../hooks/useAnchoredPosition'
 
 
 interface ChatOptionsModalProps {
@@ -25,10 +26,17 @@ export const ChatOptionsModal = ({
 
 	const [isRenaming, setIsRenaming] = useState(false)
 	const [newTitle, setNewTitle] = useState('')
+	const modalRef = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
 		setNewTitle(conversation?.title || '')
 	}, [conversation])
+
+	useClickOutside(modalRef, isOpen, onClose)
+
+	const position = useAnchoredPosition(anchorElement, { placement: 'right' })
+
+	if (!isOpen) return null
 
     const handlePinChat = async (conversation: ConversationSummary) => {
         const newPinStatus = !conversation.isPinned
@@ -61,62 +69,63 @@ export const ChatOptionsModal = ({
         onClose()
     }
 
-    return (
-		<FloatingModal
-            isOpen={isOpen}
-            onClose={onClose}
-            anchorElement={anchorElement}
-            variant="compact"
-        >
-			{isRenaming ? (
-				<div className="space-y-3 p-2 text-sm">
-					<input
-						type="text"
-						value={newTitle}
-						onChange={(e) => setNewTitle(e.target.value)}
-						className="w-full p-1.5 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400"
-						placeholder="Nou títol"
-					/>
-					<div className="flex items-center justify-center gap-2">
-						<button
-							onClick={() => setIsRenaming(false)}
-							className="px-2 py-1 text-gray-600 hover:text-gray-800"
-						>
-							Cancelar
-						</button>
-						<button
-							onClick={handleConfirmRename}
-							className="px-2 py-1 text-white font-medium bg-blue-700 
+	return (
+		<div className="fixed inset-0 z-50">
+			<div
+				ref={modalRef}
+				className="panel-base min-w-[120px] max-w-[150px]"
+				style={position}
+			>
+				{isRenaming ? (
+					<div className="space-y-3 p-2 text-sm">
+						<input
+							type="text"
+							value={newTitle}
+							onChange={(e) => setNewTitle(e.target.value)}
+							className="w-full p-1.5 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400"
+							placeholder="Nou títol"
+						/>
+						<div className="flex items-center justify-center gap-2">
+							<button
+								onClick={() => setIsRenaming(false)}
+								className="px-2 py-1 text-gray-600 hover:text-gray-800"
+							>
+								Cancelar
+							</button>
+							<button
+								onClick={handleConfirmRename}
+								className="px-2 py-1 text-white font-medium bg-blue-700 
                                 rounded hover:bg-blue-800"
+							>
+								Guardar
+							</button>
+						</div>
+					</div>
+				) : (
+					<div className="panel-list">
+						<div
+							className="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer transition-colors"
+							onClick={() => conversation && handlePinChat(conversation)}
 						>
-							Guardar
-						</button>
+							<span className="text-gray-700 font-medium">
+								{conversation?.isPinned ? 'Desmarcar' : 'Destacar'}
+							</span>
+						</div>
+						<div
+							className="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer transition-colors"
+							onClick={() => conversation && setIsRenaming(true)}
+						>
+							<span className="text-gray-700 font-medium">Renombrar</span>
+						</div>
+						<div
+							className="flex items-center px-3 py-2 hover:bg-red-50 cursor-pointer transition-colors"
+							onClick={() => conversation && handleDeleteChat(conversation)}
+						>
+							<span className="text-red-600 font-medium">Eliminar</span>
+						</div>
 					</div>
-				</div>
-			) : (
-				<div className="space-y-0.5 text-sm">
-					<div
-						className="flex items-center p-2 border-b border-gray-300 rounded hover:bg-gray-50 cursor-pointer transition-colors"
-						onClick={() => conversation && handlePinChat(conversation)}
-					>
-						<span className="text-gray-700">
-							{conversation?.isPinned ? 'Desmarcar' : 'Destacar'}
-						</span>
-					</div>
-					<div
-						className="flex items-center p-2 rounded hover:bg-gray-50 cursor-pointer transition-colors"
-						onClick={() => conversation && setIsRenaming(true)}
-					>
-						<span className="text-gray-700">Renombrar</span>
-					</div>
-					<div
-						className="flex items-center p-2 rounded hover:bg-red-50 cursor-pointer transition-colors"
-						onClick={() => conversation && handleDeleteChat(conversation)}
-					>
-						<span className="text-red-600">Eliminar</span>
-					</div>
-				</div>
-			)}
-        </FloatingModal>
-    )
+				)}
+			</div>
+		</div>
+	)
 }
