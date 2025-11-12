@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useAtom } from 'jotai'
 import { GeneralSettings } from './settings/GeneralSettings'
 import { CapacitySettings } from './settings/CapacitySettings'
 import { ModelsSettings } from './settings/ModelsSettings'
+import { settingsActiveTabAtom } from '@renderer/stores/app'
 
 
 const TABS = [
@@ -14,7 +15,7 @@ type TabId = typeof TABS[number]['id']
 
 export const SettingsInterface = () => {
 
-    const [activeTab, setActiveTab] = useState<TabId>(0)
+    const [activeTab, setActiveTab] = useAtom(settingsActiveTabAtom)
 
     const renderActivePanel = () => {
         switch (activeTab) {

@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSetAtom } from 'jotai'
 
 import { formatBytes } from '@renderer/func'
-import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
+import { DEFAULT_CONTEXT_CAP, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
+import { refreshModelStatusAtom } from '@renderer/stores/models'
+import { InfoToast } from '@renderer/components/ui'
+import { PriorityHigh } from '@mui/icons-material'
 
-import { SettingsSelector } from './SettingsUtilities'
+import { SettingsSelector, SettingsSlider } from './SettingsUtilities'
 
 
 export const CapacitySettings = () => {
 
     const [contextCap, setContextCap] = useState<number>(DEFAULT_CONTEXT_CAP)
+    const [maxModels, setMaxModels] = useState<number>(DEFAULT_MAX_LOADED_MODELS)
+    const [savedMaxModels, setSavedMaxModels] = useState<number>(DEFAULT_MAX_LOADED_MODELS)
+    const [isSaving, setIsSaving] = useState<boolean>(false)
+    const [toastMessage, setToastMessage] = useState<string | null>(null)
+    const refreshModelStatus = useSetAtom(refreshModelStatusAtom)
+
+    const selectedMaxModels = useCallback((v: number) => Math.max(1, Math.min(MAX_MAX_LOADED_MODELS, v)), [])
+    const isSaveDisabled = isSaving || maxModels === savedMaxModels
+    const saveButtonLabel = isSaving ? 'Guardant…' : 'Guardar'
 
     const contextCapOptions = useMemo(() => ([
         256 * 1024 * 1024,          // 256 MB
@@ -20,18 +33,45 @@ export const CapacitySettings = () => {
 
     const loadContextCap = useCallback(async () => {
         try {
-            const s = await window.settings.get()
-            if (s?.ContextCapBytes && typeof s.ContextCapBytes === 'number') {
-                setContextCap(s.ContextCapBytes)
+            const set = await window.settings.get()
+            if (set?.ContextCapBytes && typeof set.ContextCapBytes === 'number') {
+                setContextCap(set.ContextCapBytes)
+            }
+            if (set?.maxLoadedModels && typeof set.maxLoadedModels === 'number') {
+                const num = selectedMaxModels(set.maxLoadedModels)
+                setMaxModels(num)
+                setSavedMaxModels(num)
             }
         } catch (e) {
             console.error('Error loading settings:', e)
         }
-    }, [])
+    }, [selectedMaxModels])
 
     useEffect(() => {
         loadContextCap()
     }, [loadContextCap])
+
+    const handleSaveMaxModels = useCallback(async () => {
+        const num = selectedMaxModels(maxModels)
+        setIsSaving(true)
+        try {
+            await window.settings.update({ maxLoadedModels: num })
+            const unloaded: string[] = await (window.models as any).enforceLimit(num)
+            await refreshModelStatus()
+            setSavedMaxModels(num)
+            if (Array.isArray(unloaded) && unloaded.length > 0) {
+                const msg = unloaded.length === 1
+                    ? `El model ${unloaded[0]} s'ha descarregat`
+                    : `S'han descarregat ${unloaded.length} models`
+                setToastMessage(msg)
+                setTimeout(() => setToastMessage(null), 2500)
+            }
+        } catch (err) {
+            console.error('Error applying max models setting:', err)
+        } finally {
+            setIsSaving(false)
+        }
+    }, [selectedMaxModels, maxModels, refreshModelStatus])
 
     return (
         <div className="grid gap-x-8" style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
@@ -52,17 +92,29 @@ export const CapacitySettings = () => {
                 }}
             />
 
-            <SettingsSelector
-                label="Límit de cerques web"
-                description="Restringeix el nombre de cerques pel Web Search per sessió."
-                value="Limitat"
+            <SettingsSlider
+                label="Models carregats simultàniament"
+                description="Nombre màxim de models carregats en memòria."
+                min={1}
+                max={MAX_MAX_LOADED_MODELS}
+                step={1}
+                value={maxModels}
+                onChange={(next) => {
+                    const num = selectedMaxModels(next)
+                    setMaxModels(num)
+                }}
+                onSave={handleSaveMaxModels}
+                showSaveButton
+                saveDisabled={isSaveDisabled}
+                saveLabel={saveButtonLabel}
             />
 
-            <SettingsSelector
-                label="Ús de GPU"
-                description="Defineix un límit d'ús de la GPU per a tasques intensives."
-                value="Moderat"
-            />
+            {toastMessage && (
+                <InfoToast
+                    message={toastMessage}
+                    icon={<PriorityHigh fontSize="small" className="text-orange-600" />}
+                />
+            )}
         </div>
     )
 }

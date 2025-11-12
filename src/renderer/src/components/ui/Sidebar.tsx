@@ -36,7 +36,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [mainView, setMainView] = useAtom(mainViewAtom)
 
     const handleNewConversation = () => {
-        setMainView(MAIN_VIEWS.main) // switch in case settings view is open
+        setMainView(MAIN_VIEWS.main)
         setCurrentConversation(null)
     }
 
@@ -148,8 +148,9 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 <div className="flex-1 overflow-y-auto">
                     <div className="pb-4">
                         <ChatList
-                            isSelected={(conversationId: string) => 
-                                currentConversation?.id === conversationId
+                            isSelected={(conversationId: string) =>
+                                currentConversation?.id === conversationId ||
+                                (chatOptionsModalOpen && selectedConversationForOptions?.id === conversationId)
                             }
                             onSelect={handleSelectConversation}
                             onOpenOptions={handleOpenOptions}

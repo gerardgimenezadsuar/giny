@@ -59,4 +59,13 @@
     .tab-inactive {
         @apply text-gray-500 hover:text-gray-900;
     }
+
+    /* panels */
+    .panel-base {
+        @apply absolute bg-white rounded-md shadow-lg ring-1 ring-gray-200;
+    }
+
+    .panel-list {
+        @apply py-1 text-sm divide-y divide-gray-100;
+    }
 }

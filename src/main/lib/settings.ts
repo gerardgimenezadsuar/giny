@@ -1,6 +1,6 @@
 import { join } from 'path'
 import { getAppPaths, readJsonFile, writeJsonFile, fileExists } from './fileSystem'
-import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
+import { DEFAULT_CONTEXT_CAP, DEFAULT_RAG_TOP_K, MODEL_DEFAULTS, DEFAULT_MAX_LOADED_MODELS } from '@shared/constants'
 import { AppSettings } from '@shared/types'
 import keytar from 'keytar'
 
@@ -10,6 +10,12 @@ const DEFAULT_SETTINGS: AppSettings = {
     selectedModelId: undefined,
     ragContextEnabled: false,
     ContextCapBytes: DEFAULT_CONTEXT_CAP,
+    maxLoadedModels: DEFAULT_MAX_LOADED_MODELS,
+    ragTopK: DEFAULT_RAG_TOP_K,
+    notificationsEnabled: true,
+    modelConfigMode: 'global',
+    globalModelConfig: MODEL_DEFAULTS,
+    modelConfigs: {}
 }
 
 const getSettingsPath = (): string => {

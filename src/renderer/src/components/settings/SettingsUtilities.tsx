@@ -1,6 +1,6 @@
 import { KeyboardArrowDown } from '@mui/icons-material'
 
-type SettingsOption = { label: string; value: string | number }
+type SettingsOption = { label: string; value: string | number; disabled?: boolean }
 
 type SettingsSelectorProps = {
     label: string
@@ -10,14 +10,6 @@ type SettingsSelectorProps = {
     options?: SettingsOption[]
     selectedValue?: string | number
     onChange?: (value: string | number) => void
-}
-
-type SettingsToggleProps = {
-	checked: boolean
-	onChange: (next: boolean) => void
-	label: string
-	description?: string
-	className?: string
 }
 
 export const SettingsSelector = ({ label, description, value, className, options, selectedValue, onChange }: SettingsSelectorProps) => {
@@ -37,7 +29,7 @@ export const SettingsSelector = ({ label, description, value, className, options
                         className="border-b-2 border-gray-300 focus:border-blue-700 bg-transparent outline-none px-1 py-1"
                     >
                         {options.map((opt) => (
-                            <option key={String(opt.value)} value={opt.value}>{opt.label}</option>
+                            <option key={String(opt.value)} value={opt.value} disabled={!!opt.disabled}>{opt.label}</option>
                         ))}
                     </select>
                 ) : (
@@ -49,6 +41,14 @@ export const SettingsSelector = ({ label, description, value, className, options
             </div>
         </div>
     )
+}
+
+type SettingsToggleProps = {
+	checked: boolean
+	onChange: (next: boolean) => void
+	label: string
+	description?: string
+	className?: string
 }
 
 export const SettingsToggle = ({ checked, onChange, label, description, className }: SettingsToggleProps) => {
@@ -76,4 +76,59 @@ export const SettingsToggle = ({ checked, onChange, label, description, classNam
     )
 }
 
+type SettingsSliderProps = {
+	label: string
+	description?: string
+	min: number
+	max: number
+	step?: number
+	value: number
+	onChange: (value: number) => void
+	className?: string
+	displayValue?: (value: number) => string
+	showSaveButton?: boolean
+	onSave?: () => void | Promise<void>
+	saveDisabled?: boolean
+	saveLabel?: string
+}
 
+export const SettingsSlider = ({ label, description, min, max, step = 1, value, onChange, className, displayValue, showSaveButton, onSave, saveDisabled, saveLabel }: SettingsSliderProps) => {
+	return (
+		<div className={`col-span-2 grid items-start gap-x-8 gap-y-1 ${className ?? ''}`} style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
+			<div className="py-3">
+				<div className="font-medium text-gray-600">{label}</div>
+				{description && (
+					<p className="text-sm text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
+				)}
+			</div>
+			<div className="py-3">
+				<div className="flex items-center gap-3">
+					<input
+						type="range"
+						min={min}
+						max={max}
+						step={step}
+						value={value}
+						onChange={(e) => onChange(Number(e.target.value))}
+						className="w-56 accent-blue-600"
+					/>
+					<span className="text-sm text-gray-700 w-10">{displayValue ? displayValue(value) : value}</span>
+					{showSaveButton && (
+						<button
+							type="button"
+							disabled={!!saveDisabled}
+							onClick={onSave}
+							className={`h-8 px-3 font-medium rounded-md transition-colors ${saveDisabled ? 'text-gray-500' : 'bg-blue-700 text-white hover:bg-blue-800'}`}
+						>
+							{saveLabel ?? 'Guardar'}
+						</button>
+					)}
+				</div>
+				<div className="flex justify-between text-xs text-gray-400 w-56">
+					<span>{min}</span>
+					<span>{max}</span>
+				</div>
+			</div>
+		</div>
+	)
+}

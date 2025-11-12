@@ -1,16 +1,17 @@
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import path from 'path'
 import { RagIndexResult, RagSearchResult, RagStats, RagFileInfo } from '@shared/types'
 
 
 type RagEngine = {
   initialize(): void
-  indexFolder(folderPath: string, apiKey: string): Promise<RagIndexResult>
-  search(query: string, apiKey: string, topK?: number): Promise<RagSearchResult[]>
+  indexFolder(folderPath: string): Promise<RagIndexResult>
+  search(query: string, topK?: number): Promise<RagSearchResult[]>
   getStats(): RagStats
   clear(): void
   listFiles(): Promise<string[]>
   deleteFile(filePath: string): void
+  selectFolders(): Promise<string[]>
 }
 
 // Lazy load the Rust module
@@ -47,7 +48,7 @@ const loadRagModule = async () => {
   }
 }
 
-// TODO: Handle diferents entorns prod vs dev des del codi obert
+// TODO: Handle diferents entorns prod vs dev
 
 const getRagEngine = async (): Promise<RagEngine> => {
   if (ragEngine) return ragEngine
@@ -65,21 +66,21 @@ const getRagEngine = async (): Promise<RagEngine> => {
 }
 
 export const indexFolder = async (
-  folderPath: string,
-  apiKey: string
+  folderPath: string
 ): Promise<RagIndexResult> => {
   const engine = await getRagEngine()
-  return engine.indexFolder(folderPath, apiKey)
+  // compatibilitat amb bindings antics
+  return (engine as any).indexFolder(folderPath, '')
 }
 
 // Search and manipulateindexed content
 export const searchRag = async (
   query: string,
-  apiKey: string,
   topK: number = 5
 ): Promise<RagSearchResult[]> => {
   const engine = await getRagEngine()
-  return engine.search(query, apiKey, topK)
+  // compatibilitat amb bindings antics
+  return (engine as any).search(query, '', topK)
 }
 
 export const getRagStats = async (): Promise<RagStats> => {
@@ -137,4 +138,18 @@ export const isRagAvailable = async (): Promise<boolean> => {
   } catch {
     return false
   }
+}
+
+export const selectFolders = async (): Promise<string[]> => {
+  const result = await dialog.showOpenDialog({
+    properties: ['openDirectory', 'multiSelections'],
+    title: 'Select folders to index for RAG',
+    buttonLabel: 'Index Selected Folders'
+  })
+
+  if (result.canceled) {
+    return []
+  }
+
+  return result.filePaths
 }

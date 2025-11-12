@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
-import { RagFileInfo, SelectedCitation } from '@shared/types'
+import { RagFileInfo, RagStats, SelectedCitation } from '@shared/types'
 
 export const ragFilesAtom = atom<RagFileInfo[] | null>(null)
 export const ragLoadingAtom = atom<boolean>(false)
@@ -23,5 +23,13 @@ export const fetchRagFilesAtom = atom(null, async (get, set) => {
 })
 
 export const selectedCitationAtom = atom<SelectedCitation | null>(null)
+
+// Stats summary
+export const ragStatsAtom = atom<RagStats | null>(null)
+export const fetchRagStatsAtom = atom(null, async (_get, set) => {
+  const stats = await window.rag.getStats()
+  set(ragStatsAtom, stats)
+})
+
 
 

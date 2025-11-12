@@ -124,8 +124,27 @@ export const generateResponseAtom = atom(
         }
       }
       
-      const modelConfig = config || _get(currentModelConfigAtom)
-      const response = await window.models.generateResponse(modelId, prompt, modelConfig)
+      // Determine effective config:
+      let effectiveConfig: ModelConfig | null = null
+      if (config) {
+        effectiveConfig = config
+      } else {
+        try {
+          const s = await window.settings.get()
+          if (s?.modelConfigMode === 'perModel' && s.modelConfigs && s.modelConfigs[modelId]) {
+            effectiveConfig = s.modelConfigs[modelId]
+          } else if (s?.globalModelConfig) {
+            effectiveConfig = s.globalModelConfig
+          }
+        } catch (e) {
+          console.error('Error loading model config from settings:', e)
+        }
+        if (!effectiveConfig) {
+          effectiveConfig = _get(currentModelConfigAtom) || MODEL_DEFAULTS
+        }
+      }
+
+      const response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
       
       const currentUsage = _get(modelUsageAtom)
       const newUsage = new Map(currentUsage)

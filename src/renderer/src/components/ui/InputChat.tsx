@@ -6,7 +6,6 @@ import { getEstimatedLoadTime } from "@renderer/func"
 import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
 import { sendUserMessageAtom } from "@renderer/stores/conversations"
 
-import { SuggestionsBtn } from "../buttons/SuggestionsBtn"
 import { SendBtn } from "../buttons/SendBtn"
 import { ragEnabledAtom } from '@renderer/stores/app'
 
@@ -114,7 +113,7 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                 
                 {/* right icons */}
                 <div className="absolute right-6 top-4 flex items-center space-x-3">
-                    <SuggestionsBtn />
+                    {/* future buttons */}
                     <SendBtn onClick={handleSendMessage} disabled={!messageText.trim() || !isModelReady} />
                 </div>
             </div>

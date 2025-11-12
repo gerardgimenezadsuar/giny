@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -19,13 +19,14 @@ import {
     unloadModel,
     generateResponse,
     getLoadedModels,
+    enforceLoadedModelsLimit,
     loadSettings,
     updateSettings,
     getSecureApiKey,
     setSecureApiKey,
-    getFolderSize
+    getFolderSize,
 } from './lib'
-import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile } from './lib/rag'
+import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
 
 function createWindow(): void {
@@ -96,6 +97,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
     generateResponse(modelId, prompt, config)
   )
+  ipcMain.handle('models:enforceLimit', (_, limit?: number) => enforceLoadedModelsLimit(limit))
 
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
@@ -111,31 +113,17 @@ app.whenReady().then(async () => {
 
   // RAG event handlers
   ipcMain.handle('rag:isAvailable', () => isRagAvailable())
-  ipcMain.handle('rag:indexFolder', (_, folderPath: string, apiKey: string) =>
-    indexFolder(folderPath, apiKey)
+  ipcMain.handle('rag:indexFolder', (_, folderPath: string) =>
+    indexFolder(folderPath)
   )
-  ipcMain.handle('rag:search', (_, query: string, apiKey: string, topK?: number) =>
-    searchRag(query, apiKey, topK)
+  ipcMain.handle('rag:selectFolders', async () => selectFolders())
+  ipcMain.handle('rag:search', (_, query: string, topK?: number) =>
+    searchRag(query, topK)
   )
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())
   ipcMain.handle('rag:listFiles', () => listRagFiles())
-  ipcMain.handle('rag:deleteFile', (_evt, filePath: string) => deleteRagFile(filePath))
-
-  // Folder picker dialog
-  ipcMain.handle('rag:selectFolder', async () => {
-    const result = await dialog.showOpenDialog({
-      properties: ['openDirectory'],
-      title: 'Select folder to index for RAG',
-      buttonLabel: 'Index This Folder'
-    })
-
-    if (result.canceled) {
-      return null
-    }
-
-    return result.filePaths[0]
-  })
+  ipcMain.handle('rag:deleteFile', (_, filePath: string) => deleteRagFile(filePath))
 
   // Get API key from environment
   ipcMain.handle('getApiKey', async () => getSecureApiKey())

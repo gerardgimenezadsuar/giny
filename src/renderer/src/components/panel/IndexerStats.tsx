@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 
-import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
-import { RagStats, AppSettings } from '@shared/types'
+import { fetchRagFilesAtom, fetchRagStatsAtom, ragFilesAtom, ragStatsAtom } from '@/stores/rag'
+import { AppSettings } from '@shared/types'
 import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
 import { formatBytes } from '@renderer/func'
 import { CheckCircleOutline } from '@mui/icons-material'
 
 import { InfoToast } from '../ui'
+import { notify } from '@renderer/hooks/useNotification'
  
 
 export const IndexerStats = () => {
 
-    const [stats, setStats] = useState<RagStats | null>(null)
     const [isIndexing, setIsIndexing] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [ConfigCapBytes, setConfigCapBytes] = useState<number>(DEFAULT_CONTEXT_CAP)
@@ -20,6 +20,8 @@ export const IndexerStats = () => {
 
     const setRagFiles = useSetAtom(ragFilesAtom)
     const triggerFetchFiles = useSetAtom(fetchRagFilesAtom)
+    const [_, fetchStats] = useAtom(fetchRagStatsAtom)
+    const stats = useAtomValue(ragStatsAtom)
     const files = useAtomValue(ragFilesAtom)
 
     const totalBytes = useMemo(() => {
@@ -41,27 +43,24 @@ export const IndexerStats = () => {
     }, [])
 
     useEffect(() => {
-        loadStats()
+        fetchStats()
         loadContextCap()
-    }, [loadContextCap])
+    }, [loadContextCap, fetchStats])
 
-    const loadStats = async () => {
-        try {
-            const ragStats = await window.rag.getStats()
-            setStats(ragStats)
-        } catch (err) {
-            console.error('Failed to load RAG stats:', err)
+    useEffect(() => {
+        if (files !== null) {
+            fetchStats()
         }
-    }
+    }, [files, fetchStats])
 
     const handleIndexFolder = async () => {
         try {
             setError(null)
             setIsIndexing(true)
 
-            const folderPath = await window.rag.selectFolder()
+            const selectedFolders = await window.rag.selectFolders()
 
-            if (!folderPath) {
+            if (!selectedFolders || selectedFolders.length === 0) {
                 setIsIndexing(false)
                 return
             }
@@ -74,31 +73,45 @@ export const IndexerStats = () => {
 
             // check capacity before indexing
             try {
-                const folderSize = await window.files.getFolderSize(folderPath)
-                const projected = totalBytes + (Number.isFinite(folderSize) ? folderSize : 0)
+                const sizes = await Promise.all(
+                    selectedFolders.map(async (f) => {
+                        const size = await window.files.getFolderSize(f)
+                        return Number.isFinite(size) ? size : 0
+                    })
+                )
+                const selectedTotal = sizes.reduce((a, b) => a + b, 0)
+                const projected = totalBytes + selectedTotal
                 if (projected > ConfigCapBytes) {
                     setIsIndexing(false)
-                    setError(`L'operació supera el límit de context (${formatBytes(ConfigCapBytes)}). Redueix la carpeta o augmenta el límit a Configuració > Capacitats.`)
+                    setError(`L'operació supera el límit de context (${formatBytes(ConfigCapBytes)}). Redueix les carpetes seleccionades o augmenta el límit a Configuració > Capacitats.`)
                     return
                 }
             } catch (e) {
-                console.error('Error calculant la mida de la carpeta:', e)
+                console.error('Error calculant la mida de les carpetes:', e)
             }
 
-            const apiKey = await window.api.getApiKey()
-            if (!apiKey) {
-                throw new Error("Clau d'API d'OpenAI no configurada. Configura-la a la pestanya General.")
+            // index folders sequentially and aggregate results
+            let totalFilesAgg = 0
+            let totalChunksAgg = 0
+            let failedFilesAgg: string[] = []
+            for (const folderPath of selectedFolders) {
+                const result = await window.rag.indexFolder(folderPath)
+                totalFilesAgg += result.totalFiles
+                totalChunksAgg += result.totalChunks
+                if (Array.isArray(result.failedFiles) && result.failedFiles.length > 0) {
+                    failedFilesAgg = failedFilesAgg.concat(result.failedFiles)
+                }
             }
-            // TODO: Canviar error a la nova forma d'indexació sense api key
 
-            const result = await window.rag.indexFolder(folderPath, apiKey)
-            setToastMessage(`S'han indexat ${result.totalFiles} fitxers (${result.totalChunks} chunks)`) 
+            setToastMessage(`S'han indexat ${totalFilesAgg} fitxers (${totalChunksAgg} chunks)`) 
             
-            if (result.failedFiles.length > 0) {
-                setError(`Atenció: ${result.failedFiles.length} fitxers no s'han pogut indexar`)
+            if (failedFilesAgg.length > 0) {
+                setError(`Atenció: ${failedFilesAgg.length} fitxers no s'han pogut indexar`)
             }
 
-            await loadStats()
+            await notify('Indexat completat', `Arxius: ${totalFilesAgg} · Chunks: ${totalChunksAgg}${failedFilesAgg.length ? ` · Errors: ${failedFilesAgg.length}` : ''}`)
+
+            await fetchStats()
             setRagFiles(null)
             triggerFetchFiles()
             setTimeout(() => setToastMessage(null), 3000)
@@ -117,7 +130,7 @@ export const IndexerStats = () => {
         try {
             setError(null)
             await window.rag.clear()
-            await loadStats()
+            await fetchStats()
             setRagFiles(null)
             triggerFetchFiles()
         } catch (err) {

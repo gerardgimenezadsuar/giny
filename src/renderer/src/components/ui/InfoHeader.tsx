@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react"
+import { useSetAtom } from "jotai"
 import { RamInfo } from "@shared/types"
 import { useCpuUsage } from "../../hooks/useCpuUsage"
 import { getCpuColor } from "../../func"
+import { mainViewAtom, settingsActiveTabAtom, SETTINGS_TABS } from "@renderer/stores/app"
+import { MAIN_VIEWS } from "@shared/constants"
 
 
 export const InfoHeader = () => {
 
     const { cpuUsage } = useCpuUsage()
     const [ramInfo, setRamInfo] = useState<RamInfo | null>(null)
+    const setMainView = useSetAtom(mainViewAtom)
+    const setSettingsTab = useSetAtom(settingsActiveTabAtom)
 
     // Get RAM info when the component is mounted
     useEffect(() => {
@@ -16,8 +21,16 @@ export const InfoHeader = () => {
 
     const ramPercentage = ramInfo && ramInfo.total > 0 ? Math.round((ramInfo.used / ramInfo.total) * 100) : 0
 
+    const handleClick = () => {
+        setMainView(MAIN_VIEWS.settings)
+        setSettingsTab(SETTINGS_TABS.capacity)
+    }
+
     return (
-        <div className="py-3 cursor-pointer bg-gray-50 hover:bg-gray-200 transition-colors">
+        <div
+            className="py-3 cursor-pointer bg-gray-50 hover:bg-gray-200 transition-colors"
+            onClick={handleClick}
+        >
             <div className="flex items-center text-xs">
                 <div className="flex-1 flex justify-center">
                     <div className="flex items-center space-x-4 md:space-x-6">
