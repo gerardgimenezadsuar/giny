@@ -1,11 +1,12 @@
-import { useCallback } from 'react'
-import { useAtom } from 'jotai'
+import { useCallback, useEffect } from 'react'
+import { useAtom, useAtomValue } from 'jotai'
 import { Close } from '@mui/icons-material'
 import { docPanelActiveTabAtom, docPanelWidthAtom } from '@renderer/stores/app';
 import { MIN_DOC_WIDTH, MIN_MAIN_WIDTH } from '@shared/constants'
 
 import { FragmentViewer } from './FragmentViewer';
 import { Indexer } from './Indexer'
+import { selectedCitationAtom } from '@renderer/stores/rag'
 
 
 interface DocPanelProps {
@@ -21,6 +22,7 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
 
     const [activeTab, setActiveTab] = useAtom(docPanelActiveTabAtom)
     const [panelWidth, setPanelWidth] = useAtom(docPanelWidthAtom)
+    const selectedCitation = useAtomValue(selectedCitationAtom)
 
     const startResize = useCallback((e: React.MouseEvent) => {
         e.preventDefault()
@@ -45,16 +47,12 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
         window.addEventListener('mouseup', onMouseUp)
     }, [setPanelWidth, panelWidth])
 
-    const renderActiveTab = () => {
-        switch (activeTab) {
-            case 0:
-                return <Indexer />
-            case 1:
-                return <FragmentViewer />
-            default:
-                return null
+    // hide fragments tab if there is no selected citation
+    useEffect(() => {
+        if (activeTab === 1 && !selectedCitation) {
+            setActiveTab(0)
         }
-    }
+    }, [activeTab, selectedCitation, setActiveTab])
 
     return (
         <div
@@ -70,7 +68,9 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
                 <div className="px-4 py-2 flex-shrink-0">
                     <div className="flex justify-between gap-2">
                         <div className="flex gap-6 items-end">
-                            {TABS.map(tab => {
+                            {TABS
+                                .filter(tab => tab.id !== 1 || !!selectedCitation)
+                                .map(tab => {
                                 const isActive = tab.id === activeTab
                                 return (
                                     <button
@@ -95,10 +95,13 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
                     </div>
                 </div>
 
-                <div
-                    className="flex-1 overflow-y-auto overflow-x-hidden px-4"
-                >
-                    {renderActiveTab()}
+                <div className="flex-1 overflow-y-auto overflow-x-hidden px-4">
+                    <div className={activeTab === 0 ? 'block h-full' : 'hidden'}>
+                        <Indexer />
+                    </div>
+                    <div className={activeTab === 1 ? 'block h-full' : 'hidden'}>
+                        <FragmentViewer />
+                    </div>
                 </div>
             </div>
         </div>
