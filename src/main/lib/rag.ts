@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import path from 'path'
 import { RagIndexResult, RagSearchResult, RagStats, RagFileInfo } from '@shared/types'
 
@@ -11,6 +11,7 @@ type RagEngine = {
   clear(): void
   listFiles(): Promise<string[]>
   deleteFile(filePath: string): void
+  selectFolders(): Promise<string[]>
 }
 
 // Lazy load the Rust module
@@ -137,4 +138,18 @@ export const isRagAvailable = async (): Promise<boolean> => {
   } catch {
     return false
   }
+}
+
+export const selectFolders = async (): Promise<string[]> => {
+  const result = await dialog.showOpenDialog({
+    properties: ['openDirectory', 'multiSelections'],
+    title: 'Select folders to index for RAG',
+    buttonLabel: 'Index Selected Folders'
+  })
+
+  if (result.canceled) {
+    return []
+  }
+
+  return result.filePaths
 }

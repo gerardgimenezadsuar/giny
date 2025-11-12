@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -24,9 +24,9 @@ import {
     updateSettings,
     getSecureApiKey,
     setSecureApiKey,
-    getFolderSize
+    getFolderSize,
 } from './lib'
-import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile } from './lib/rag'
+import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
 
 function createWindow(): void {
@@ -116,6 +116,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('rag:indexFolder', (_, folderPath: string) =>
     indexFolder(folderPath)
   )
+  ipcMain.handle('rag:selectFolders', async () => selectFolders())
   ipcMain.handle('rag:search', (_, query: string, topK?: number) =>
     searchRag(query, topK)
   )
@@ -123,21 +124,6 @@ app.whenReady().then(async () => {
   ipcMain.handle('rag:clear', () => clearRag())
   ipcMain.handle('rag:listFiles', () => listRagFiles())
   ipcMain.handle('rag:deleteFile', (_, filePath: string) => deleteRagFile(filePath))
-
-  // Folder picker dialog
-  ipcMain.handle('rag:selectFolder', async () => {
-    const result = await dialog.showOpenDialog({
-      properties: ['openDirectory'],
-      title: 'Select folder to index for RAG',
-      buttonLabel: 'Index This Folder'
-    })
-
-    if (result.canceled) {
-      return null
-    }
-
-    return result.filePaths[0]
-  })
 
   // Get API key from environment
   ipcMain.handle('getApiKey', async () => getSecureApiKey())

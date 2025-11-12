@@ -33,12 +33,12 @@ export const CapacitySettings = () => {
 
     const loadContextCap = useCallback(async () => {
         try {
-            const s = await window.settings.get()
-            if (s?.ContextCapBytes && typeof s.ContextCapBytes === 'number') {
-                setContextCap(s.ContextCapBytes)
+            const set = await window.settings.get()
+            if (set?.ContextCapBytes && typeof set.ContextCapBytes === 'number') {
+                setContextCap(set.ContextCapBytes)
             }
-            if (s?.maxLoadedModels && typeof s.maxLoadedModels === 'number') {
-                const num = selectedMaxModels(s.maxLoadedModels)
+            if (set?.maxLoadedModels && typeof set.maxLoadedModels === 'number') {
+                const num = selectedMaxModels(set.maxLoadedModels)
                 setMaxModels(num)
                 setSavedMaxModels(num)
             }

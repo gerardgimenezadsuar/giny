@@ -58,9 +58,9 @@ export const IndexerStats = () => {
             setError(null)
             setIsIndexing(true)
 
-            const folderPath = await window.rag.selectFolder()
+            const selectedFolders = await window.rag.selectFolders()
 
-            if (!folderPath) {
+            if (!selectedFolders || selectedFolders.length === 0) {
                 setIsIndexing(false)
                 return
             }
@@ -73,25 +73,43 @@ export const IndexerStats = () => {
 
             // check capacity before indexing
             try {
-                const folderSize = await window.files.getFolderSize(folderPath)
-                const projected = totalBytes + (Number.isFinite(folderSize) ? folderSize : 0)
+                const sizes = await Promise.all(
+                    selectedFolders.map(async (f) => {
+                        const size = await window.files.getFolderSize(f)
+                        return Number.isFinite(size) ? size : 0
+                    })
+                )
+                const selectedTotal = sizes.reduce((a, b) => a + b, 0)
+                const projected = totalBytes + selectedTotal
                 if (projected > ConfigCapBytes) {
                     setIsIndexing(false)
-                    setError(`L'operació supera el límit de context (${formatBytes(ConfigCapBytes)}). Redueix la carpeta o augmenta el límit a Configuració > Capacitats.`)
+                    setError(`L'operació supera el límit de context (${formatBytes(ConfigCapBytes)}). Redueix les carpetes seleccionades o augmenta el límit a Configuració > Capacitats.`)
                     return
                 }
             } catch (e) {
-                console.error('Error calculant la mida de la carpeta:', e)
+                console.error('Error calculant la mida de les carpetes:', e)
             }
 
-            const result = await window.rag.indexFolder(folderPath)
-            setToastMessage(`S'han indexat ${result.totalFiles} fitxers (${result.totalChunks} chunks)`) 
+            // index folders sequentially and aggregate results
+            let totalFilesAgg = 0
+            let totalChunksAgg = 0
+            let failedFilesAgg: string[] = []
+            for (const folderPath of selectedFolders) {
+                const result = await window.rag.indexFolder(folderPath)
+                totalFilesAgg += result.totalFiles
+                totalChunksAgg += result.totalChunks
+                if (Array.isArray(result.failedFiles) && result.failedFiles.length > 0) {
+                    failedFilesAgg = failedFilesAgg.concat(result.failedFiles)
+                }
+            }
+
+            setToastMessage(`S'han indexat ${totalFilesAgg} fitxers (${totalChunksAgg} chunks)`) 
             
-            if (result.failedFiles.length > 0) {
-                setError(`Atenció: ${result.failedFiles.length} fitxers no s'han pogut indexar`)
+            if (failedFilesAgg.length > 0) {
+                setError(`Atenció: ${failedFilesAgg.length} fitxers no s'han pogut indexar`)
             }
 
-            await notify('Indexat completat', `Arxius: ${result.totalFiles} · Chunks: ${result.totalChunks}${result.failedFiles.length ? ` · Errors: ${result.failedFiles.length}` : ''}`)
+            await notify('Indexat completat', `Arxius: ${totalFilesAgg} · Chunks: ${totalChunksAgg}${failedFilesAgg.length ? ` · Errors: ${failedFilesAgg.length}` : ''}`)
 
             await fetchStats()
             setRagFiles(null)

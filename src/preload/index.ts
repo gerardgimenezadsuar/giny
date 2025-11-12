@@ -36,7 +36,7 @@ try {
   })
   contextBridge.exposeInMainWorld('rag', {
     isAvailable: () => ipcRenderer.invoke('rag:isAvailable'),
-    selectFolder: () => ipcRenderer.invoke('rag:selectFolder'),
+    selectFolders: () => ipcRenderer.invoke('rag:selectFolders'),
     indexFolder: (folderPath: string) =>
       ipcRenderer.invoke('rag:indexFolder', folderPath),
     search: (query: string, topK?: number) =>

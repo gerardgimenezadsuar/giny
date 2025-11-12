@@ -44,7 +44,7 @@ export interface IElectronAPI {
   }
   rag: {
     isAvailable: () => Promise<boolean>
-    selectFolder: () => Promise<string | null>
+    selectFolders: () => Promise<string[]>
     indexFolder: (folderPath: string) => Promise<RagIndexResult>
     search: (query: string, topK?: number) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
