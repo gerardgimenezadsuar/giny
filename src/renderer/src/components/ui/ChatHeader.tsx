@@ -15,8 +15,8 @@ export const ChatHeader = ({ documentPanelOpen, onToggleDocumentPanel }: HeaderC
     return (
         <div className="px-6 border-b border-gray-100">
             <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                    <h1 className="text-md font-medium text-gray-900">{currentConversation?.title}</h1>
+                <div className="flex flex-1 min-w-0">
+                    <span className="font-medium text-gray-900 truncate">{currentConversation?.title}</span>
                 </div>
                 <div className="flex items-center space-x-2">
                     <button

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
-import { Delete, ExpandMore, Folder, InsertDriveFile, Search } from '@mui/icons-material'
+import { Delete, DeleteOutline, ExpandMore, Folder, InsertDriveFile, Search } from '@mui/icons-material'
 import { fetchRagFilesAtom, ragErrorAtom, ragFilesAtom, ragLoadingAtom } from '@/stores/rag'
 import { compactDir, formatBytes, getLastFolder, splitPathFromFileName } from '@renderer/func'
 
@@ -86,6 +86,22 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 		}
 	}
 
+	const handleDeleteFolder = async (dir: string) => {
+		const ok = confirm("Eliminar aquesta carpeta (i els seus fitxers) de l'índex?")
+		if (!ok) return
+		try {
+			const entry = filesByFolder.get(dir)
+			if (entry) {
+				for (const f of entry.files) {
+					await window.rag.deleteFile(f.path)
+				}
+			}
+			await fetchFiles()
+		} catch (err) {
+			console.error('Failed to delete indexed folder', err)
+		}
+	}
+
 	const statusMessage = (() => {
 		if (loading) return 'Carregant…'
 		if (error) return error
@@ -119,8 +135,8 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
                                             <span className="block text-sm text-gray-500 truncate" title={dir}>{compactDir(dir)}</span>
 										</div>
 									</div>
-                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                        <div className="text-sm text-gray-500 flex items-center gap-2">
+                                    <div className="flex items-center gap-0 flex-shrink-0">
+                                        <div className="text-sm mr-2 text-gray-500 flex items-center gap-2">
                                             <span>{files.length} fitxers</span>
                                             <span>·</span>
                                             <span>{formatBytes(totalSize)}</span>
@@ -138,6 +154,19 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
                                                 <Search fontSize="small" />
                                             </button>
                                         </div>
+										<div className="w-6 h-6 flex items-center justify-center">
+											<button
+												onClick={(e) => { e.stopPropagation(); handleDeleteFolder(dir) }}
+												className={`p-1 text-gray-400 hover:text-gray-600 transition-opacity
+													${openFolders[dir] 
+														? 'opacity-100 pointer-events-auto' 
+														: 'opacity-0 group-hover:opacity-100'
+													}`}
+												title="Eliminar carpeta"
+											>
+												<DeleteOutline fontSize="small" />
+											</button>
+										</div>
                                     </div>
 								</div>
 							</button>
