@@ -19,6 +19,7 @@ import {
     unloadModel,
     generateResponse,
     getLoadedModels,
+    enforceLoadedModelsLimit,
     loadSettings,
     updateSettings,
     getSecureApiKey,
@@ -96,6 +97,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
     generateResponse(modelId, prompt, config)
   )
+  ipcMain.handle('models:enforceLimit', (_, limit?: number) => enforceLoadedModelsLimit(limit))
 
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
@@ -120,7 +122,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())
   ipcMain.handle('rag:listFiles', () => listRagFiles())
-  ipcMain.handle('rag:deleteFile', (_evt, filePath: string) => deleteRagFile(filePath))
+  ipcMain.handle('rag:deleteFile', (_, filePath: string) => deleteRagFile(filePath))
 
   // Folder picker dialog
   ipcMain.handle('rag:selectFolder', async () => {

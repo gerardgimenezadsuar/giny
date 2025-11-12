@@ -86,9 +86,13 @@ type SettingsSliderProps = {
 	onChange: (value: number) => void
 	className?: string
 	displayValue?: (value: number) => string
+	showSaveButton?: boolean
+	onSave?: () => void | Promise<void>
+	saveDisabled?: boolean
+	saveLabel?: string
 }
 
-export const SettingsSlider = ({ label, description, min, max, step = 1, value, onChange, className, displayValue }: SettingsSliderProps) => {
+export const SettingsSlider = ({ label, description, min, max, step = 1, value, onChange, className, displayValue, showSaveButton, onSave, saveDisabled, saveLabel }: SettingsSliderProps) => {
 	return (
 		<div className={`col-span-2 grid items-start gap-x-8 gap-y-1 ${className ?? ''}`} style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
 			<div className="py-3">
@@ -109,6 +113,16 @@ export const SettingsSlider = ({ label, description, min, max, step = 1, value, 
 						className="w-56 accent-blue-600"
 					/>
 					<span className="text-sm text-gray-700 w-10">{displayValue ? displayValue(value) : value}</span>
+					{showSaveButton && (
+						<button
+							type="button"
+							disabled={!!saveDisabled}
+							onClick={onSave}
+							className={`h-8 px-3 font-medium rounded-md transition-colors ${saveDisabled ? 'text-gray-500' : 'bg-blue-700 text-white hover:bg-blue-800'}`}
+						>
+							{saveLabel ?? 'Guardar'}
+						</button>
+					)}
 				</div>
 				<div className="flex justify-between text-xs text-gray-400 w-56">
 					<span>{min}</span>

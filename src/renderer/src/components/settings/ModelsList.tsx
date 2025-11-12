@@ -1,7 +1,9 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useAtomValue, useSetAtom } from "jotai"
 import { availableModelsAtom, loadedModelsAtom, selectedModelAtom, selectModelAtom, activateModelAtom, unloadModelAtom } from "@renderer/stores/models"
 import { DeleteOutline } from "@mui/icons-material"
+import { InfoToast } from "@renderer/components/ui"
+import { CheckCircleOutline } from "@mui/icons-material"
 
 
 export const ModelsList = () => {
@@ -12,11 +14,13 @@ export const ModelsList = () => {
 	const selectModel = useSetAtom(selectModelAtom)
 	const activateModel = useSetAtom(activateModelAtom)
 	const unloadModel = useSetAtom(unloadModelAtom)
+    const [toastMessage, setToastMessage] = useState<string | null>(null)
 
 	const loadedModelIds = useMemo(() => new Set(loadedModels), [loadedModels])
 	const selectedModelId = selectedModel?.id
 
     return (
+        <>
         <div className="py-3 col-span-2">
             <span className="font-medium text-gray-600">Llistat de models disponibles</span>
             
@@ -55,7 +59,13 @@ export const ModelsList = () => {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={isLoaded ? () => unloadModel(model.id) : undefined}
+                                            onClick={isLoaded ? async () => {
+                                                const ok = await unloadModel(model.id)
+                                                if (ok) {
+                                                    setToastMessage(`El model ${model.name} s'ha descarregat`)
+                                                    setTimeout(() => setToastMessage(null), 2500)
+                                                }
+                                            } : undefined}
                                             disabled={!isLoaded}
                                             className={`p-1 rounded-lg transition-colors focus:ring-2 focus:ring-gray-200 ${isLoaded ? 'text-gray-500 hover:text-gray-700' : 'text-gray-300'}`}
                                         >
@@ -69,5 +79,12 @@ export const ModelsList = () => {
                 </ul>
             </div>
         </div>
+        {toastMessage && (
+            <InfoToast
+                message={toastMessage}
+                icon={<CheckCircleOutline fontSize="small" className="text-green-600" />}
+            />
+        )}
+        </>
     )
 }

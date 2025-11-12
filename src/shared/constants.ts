@@ -15,7 +15,8 @@ export const MODEL_SETTINGS = {
     gpuLayers: 0
 }
 
-export const MEMORY_LIMITS = 2
+export const DEFAULT_MAX_LOADED_MODELS = 2
+export const MAX_MAX_LOADED_MODELS = 8
 export const DEFAULT_CONTEXT_CAP = 1 * 1024 * 1024 * 1024 // 1 GB
 
 export const DEFAULT_RAG_TOP_K = 5

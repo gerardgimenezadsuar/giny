@@ -1,8 +1,9 @@
 import { Model, ModelConfig, InferenceResponse } from '@shared/types'
-import { MODEL_SETTINGS, MEMORY_LIMITS } from '@shared/constants'
+import { MODEL_SETTINGS, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from './fileSystem'
+import { loadSettings } from './settings'
 
 
 // TODO: add types
@@ -104,7 +105,8 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         }
 
         // unload least used model if memory limit is reached
-        if (loadedModels.size >= MEMORY_LIMITS) {
+        const maxModels = await getMaxLoadedModels()
+        if (loadedModels.size >= maxModels) {
             await unloadLeastUsedModel()
         }
 
@@ -224,6 +226,29 @@ export const getLoadedModels = (): string[] => {
     return Array.from(loadedModels.keys())
 }
 
+const getMaxLoadedModels = async (): Promise<number> => {
+    try {
+        const s = await loadSettings()
+        const raw = typeof s.maxLoadedModels === 'number' ? s.maxLoadedModels : DEFAULT_MAX_LOADED_MODELS
+        return Math.max(1, Math.min(MAX_MAX_LOADED_MODELS, raw))
+    } catch {
+        return DEFAULT_MAX_LOADED_MODELS
+    }
+}
+
+export const enforceLoadedModelsLimit = async (limit?: number): Promise<string[]> => {
+    const max = typeof limit === 'number'
+        ? Math.max(1, Math.min(MAX_MAX_LOADED_MODELS, limit))
+        : await getMaxLoadedModels()
+
+    const unloadedIds: string[] = []
+    while (loadedModels.size > max) {
+        const id = await unloadLeastUsedModel()
+        if (id) unloadedIds.push(id)
+    }
+    return unloadedIds
+}
+
 const ensureModelLoaded = async (modelId: string): Promise<LoadedModel | null> => {
     if (loadedModels.has(modelId)) {
         const loadedModel = loadedModels.get(modelId)!
@@ -238,8 +263,8 @@ const ensureModelLoaded = async (modelId: string): Promise<LoadedModel | null> =
     return null
 }
 
-const unloadLeastUsedModel = async (): Promise<void> => {
-    if (loadedModels.size === 0) return
+const unloadLeastUsedModel = async (): Promise<string | null> => {
+    if (loadedModels.size === 0) return null
     
     let leastUsedModelId: string | null = null
     let oldestTime = Date.now()
@@ -253,7 +278,9 @@ const unloadLeastUsedModel = async (): Promise<void> => {
     
     if (leastUsedModelId) {
         await unloadModel(leastUsedModelId)
+        return leastUsedModelId
     }
+    return null
 }
 
 // Utility functions

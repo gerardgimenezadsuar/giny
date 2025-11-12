@@ -23,6 +23,7 @@ try {
     generateResponse: (modelId: string, prompt: string, config: ModelConfig) => 
       ipcRenderer.invoke('generateResponse', modelId, prompt, config),
     getLoadedModels: () => ipcRenderer.invoke('getLoadedModels'),
+    enforceLimit: (limit?: number) => ipcRenderer.invoke('models:enforceLimit', limit),
   })
   contextBridge.exposeInMainWorld('conversations', {
     create: (title: string, modelId: string) => ipcRenderer.invoke('createConversation', title, modelId),
