@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 
-import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
-import { RagStats, AppSettings } from '@shared/types'
+import { fetchRagFilesAtom, fetchRagStatsAtom, ragFilesAtom, ragStatsAtom } from '@/stores/rag'
+import { AppSettings } from '@shared/types'
 import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
 import { formatBytes } from '@renderer/func'
 import { CheckCircleOutline } from '@mui/icons-material'
@@ -13,7 +13,6 @@ import { notify } from '@renderer/hooks/useNotification'
 
 export const IndexerStats = () => {
 
-    const [stats, setStats] = useState<RagStats | null>(null)
     const [isIndexing, setIsIndexing] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [ConfigCapBytes, setConfigCapBytes] = useState<number>(DEFAULT_CONTEXT_CAP)
@@ -21,6 +20,8 @@ export const IndexerStats = () => {
 
     const setRagFiles = useSetAtom(ragFilesAtom)
     const triggerFetchFiles = useSetAtom(fetchRagFilesAtom)
+    const [_, fetchStats] = useAtom(fetchRagStatsAtom)
+    const stats = useAtomValue(ragStatsAtom)
     const files = useAtomValue(ragFilesAtom)
 
     const totalBytes = useMemo(() => {
@@ -42,18 +43,15 @@ export const IndexerStats = () => {
     }, [])
 
     useEffect(() => {
-        loadStats()
+        fetchStats()
         loadContextCap()
-    }, [loadContextCap])
+    }, [loadContextCap, fetchStats])
 
-    const loadStats = async () => {
-        try {
-            const ragStats = await window.rag.getStats()
-            setStats(ragStats)
-        } catch (err) {
-            console.error('Failed to load RAG stats:', err)
+    useEffect(() => {
+        if (files !== null) {
+            fetchStats()
         }
-    }
+    }, [files, fetchStats])
 
     const handleIndexFolder = async () => {
         try {
@@ -95,7 +93,7 @@ export const IndexerStats = () => {
 
             await notify('Indexat completat', `Arxius: ${result.totalFiles} · Chunks: ${result.totalChunks}${result.failedFiles.length ? ` · Errors: ${result.failedFiles.length}` : ''}`)
 
-            await loadStats()
+            await fetchStats()
             setRagFiles(null)
             triggerFetchFiles()
             setTimeout(() => setToastMessage(null), 3000)
@@ -114,7 +112,7 @@ export const IndexerStats = () => {
         try {
             setError(null)
             await window.rag.clear()
-            await loadStats()
+            await fetchStats()
             setRagFiles(null)
             triggerFetchFiles()
         } catch (err) {
