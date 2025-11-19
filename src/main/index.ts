@@ -1,3 +1,4 @@
+import * as dotenv from 'dotenv'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -27,6 +28,8 @@ import {
     getFolderSize,
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
+
+dotenv.config()
 
 
 function createWindow(): void {

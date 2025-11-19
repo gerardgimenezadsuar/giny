@@ -166,14 +166,10 @@ export const IndexerStats = () => {
 
             {stats && (
                 <div className="mt-4 border-2 border-gray-200 rounded-md pt-4 p-3">
-                    <div className="grid grid-cols-3 gap-2 text-gray-500">
+                    <div className="grid grid-cols-2 gap-2 text-gray-500">
                         <div className="text-center">
                             <div className="text-lg font-semibold text-gray-900">{stats.totalFiles}</div>
                             <span>Arxius</span>
-                        </div>
-                        <div className="text-center">
-                            <div className="text-lg font-semibold text-gray-900">{stats.totalChunks}</div>
-                            <span>Chunks</span>
                         </div>
                         <div className="text-center">
                             <div className="text-lg font-semibold text-gray-900">{stats.indexedFolders.length}</div>

@@ -1,12 +1,13 @@
 import { app, dialog } from 'electron'
 import path from 'path'
 import { RagIndexResult, RagSearchResult, RagStats, RagFileInfo } from '@shared/types'
+import { getSecureApiKey } from './settings'
 
 
 type RagEngine = {
   initialize(): void
-  indexFolder(folderPath: string): Promise<RagIndexResult>
-  search(query: string, topK?: number): Promise<RagSearchResult[]>
+  indexFolder(folderPath: string, apiKey: string): Promise<RagIndexResult>
+  search(query: string, apiKey: string, topK?: number): Promise<RagSearchResult[]>
   getStats(): RagStats
   clear(): void
   listFiles(): Promise<string[]>
@@ -65,22 +66,46 @@ const getRagEngine = async (): Promise<RagEngine> => {
   return ragEngine
 }
 
+const resolveApiKey = async (providedKey?: string): Promise<string> => {
+  const trimmedProvided = providedKey?.trim()
+  if (trimmedProvided) {
+    return trimmedProvided
+  }
+
+  const stored = await getSecureApiKey()
+  if (stored && stored.trim()) {
+    return stored.trim()
+  }
+
+  const envKey =
+    process.env.OPENAI_API_KEY?.trim() ?? process.env.VITE_OPENAI_API_KEY?.trim()
+  if (envKey) {
+    return envKey
+  }
+
+  throw new Error(
+    'OpenAI API key is not configured. Set it via the app settings or add OPENAI_API_KEY to your .env file.'
+  )
+}
+
 export const indexFolder = async (
-  folderPath: string
+  folderPath: string,
+  providedApiKey?: string
 ): Promise<RagIndexResult> => {
   const engine = await getRagEngine()
-  // compatibilitat amb bindings antics
-  return (engine as any).indexFolder(folderPath, '')
+  const apiKey = await resolveApiKey(providedApiKey)
+  return (engine as any).indexFolder(folderPath, apiKey)
 }
 
 // Search and manipulateindexed content
 export const searchRag = async (
   query: string,
-  topK: number = 5
+  topK: number = 5,
+  providedApiKey?: string
 ): Promise<RagSearchResult[]> => {
   const engine = await getRagEngine()
-  // compatibilitat amb bindings antics
-  return (engine as any).search(query, '', topK)
+  const apiKey = await resolveApiKey(providedApiKey)
+  return (engine as any).search(query, apiKey, topK)
 }
 
 export const getRagStats = async (): Promise<RagStats> => {
