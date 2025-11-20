@@ -66,7 +66,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
         `}>
             <div className="flex items-center justify-between p-4">
                 {isOpen && (
-                    <span className="text-xl font-bold pl-2 text-blue-700">Admin XAT</span>
+                    <span className="text-xl font-bold pl-2 text-blue-700 tracking-wider">Giny</span>
                 )}
                 <button
                     onClick={onToggle}

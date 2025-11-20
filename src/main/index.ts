@@ -2,7 +2,9 @@ import * as dotenv from 'dotenv'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import iconPng from '../../resources/icon.png?asset'
+import iconWin from '../../build/icon.ico?asset'
+import iconMac from '../../build/icon.icns?asset'
 import { 
     getCpuUsage, 
     getRamInfo, 
@@ -32,13 +34,25 @@ import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagF
 dotenv.config()
 
 
+function getPlatformIcon(): string {
+  if (process.platform === 'win32') {
+    return iconWin
+  }
+
+  if (process.platform === 'darwin') {
+    return iconMac
+  }
+
+  return iconPng
+}
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    icon: getPlatformIcon(),
     center: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

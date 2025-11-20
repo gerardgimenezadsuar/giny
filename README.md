@@ -1,4 +1,4 @@
-# xat-admin-cat
+# giny
 
 An Electron application with React and TypeScript
 

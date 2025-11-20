@@ -34,7 +34,7 @@ export const ConversationArea = () => {
                 <div className="max-w-2xl w-full">
                     <div className="text-center mb-4">
                         <span className="text-3xl font-semibold text-gray-800">
-                            Benvingut a Admin XAT
+                            En què et puc ajudar?
                         </span>
                     </div>
                     <InputChat variant="centered" />

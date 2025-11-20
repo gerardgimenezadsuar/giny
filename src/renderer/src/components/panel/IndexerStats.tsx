@@ -143,7 +143,7 @@ export const IndexerStats = () => {
         <>
         <div className="p-2 pb-4">
             <div>
-                <span className="font-semibold text-gray-900">Base de dades local de RAG</span>
+                <span className="font-semibold text-gray-900">Base de dades local</span>
                 <p className="text-sm text-gray-600">Selecciona una carpeta per generar i actualitzar el context de RAG</p>
                 <div className="mt-4">
                     <button
@@ -155,7 +155,7 @@ export const IndexerStats = () => {
                                 : 'bg-blue-700 text-white hover:bg-blue-800'
                         }`}
                     >
-                        {isIndexing ? 'Indexant…' : 'Indexar carpeta'}
+                        {isIndexing ? 'Indexant…' : 'Afegir carpeta'}
                     </button>
                 </div>
             </div>

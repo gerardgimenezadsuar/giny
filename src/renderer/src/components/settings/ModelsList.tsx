@@ -62,12 +62,13 @@ export const ModelsList = () => {
                                             onClick={isLoaded ? async () => {
                                                 const ok = await unloadModel(model.id)
                                                 if (ok) {
-                                                    setToastMessage(`El model ${model.name} s'ha descarregat`)
+                                                    setToastMessage(`El model ${model.name} s'ha alliberat de la memòria`)
                                                     setTimeout(() => setToastMessage(null), 2500)
                                                 }
                                             } : undefined}
                                             disabled={!isLoaded}
                                             className={`p-1 rounded-lg transition-colors focus:ring-2 focus:ring-gray-200 ${isLoaded ? 'text-gray-500 hover:text-gray-700' : 'text-gray-300'}`}
+                                            title="Alliberar"
                                         >
                                             <DeleteOutline fontSize="small" />
                                         </button>

@@ -14,7 +14,7 @@ interface DocPanelProps {
 }
 
 const TABS = [
-    { id: 0, title: 'Gestor' },
+    { id: 0, title: 'Context' },
     { id: 1, title: 'Fragments' },
 ] as const
 
