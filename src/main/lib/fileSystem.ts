@@ -10,6 +10,7 @@ import path from 'path'
 export const getAppPaths = () => {
     const userDataPath = app.getPath('userData')
     const chatsPath = join(userDataPath, 'chats')
+    const projectsPath = join(userDataPath, 'projects')
     
     // differentiate dev and prod env
     let modelsPath: string
@@ -22,17 +23,19 @@ export const getAppPaths = () => {
     return {
         userDataPath,
         chatsPath,
-        modelsPath
+        modelsPath,
+        projectsPath
     }
 }
 
 export const initializeDirectories = async (): Promise<void> => {
     try {
-        const { chatsPath, modelsPath } = getAppPaths()
+        const { chatsPath, modelsPath, projectsPath } = getAppPaths()
 
         await fs.mkdir(chatsPath, { recursive: true })
         await fs.mkdir(modelsPath, { recursive: true })
-        console.log('Directories initialized:', { chatsPath, modelsPath })
+        await fs.mkdir(projectsPath, { recursive: true })
+        console.log('Directories initialized:', { chatsPath, modelsPath, projectsPath })
     } catch (error) {
         console.error('Error initializing directories:', error)
         throw error
@@ -58,6 +61,20 @@ export const initializeConversationsIndex = async (): Promise<void> => {
     }
 }
 
+export const initializeProjectsIndex = async (): Promise<void> => {
+    try {
+        const indexPath = getProjectsIndexPath()
+        if (!(await fileExists(indexPath))) {
+            const emptyIndex = { projects: [], lastUpdated: new Date().toISOString() }
+            await writeJsonFile(indexPath, emptyIndex)
+            console.log('Projects index initialized')
+        }
+    } catch (error) {
+        console.error('Error initializing projects index:', error)
+        throw error
+    }
+}
+
 // File check functions and getting conversations
 export const getConversationPath = (id: string): string => {
     const { chatsPath } = getAppPaths()
@@ -67,6 +84,11 @@ export const getConversationPath = (id: string): string => {
 export const getConversationsIndexPath = (): string => {
     const { chatsPath } = getAppPaths()
     return join(chatsPath, 'conversations.json')
+}
+
+export const getProjectsIndexPath = (): string => {
+    const { projectsPath } = getAppPaths()
+    return join(projectsPath, 'projects.json')
 }
 
 // List all conversation files

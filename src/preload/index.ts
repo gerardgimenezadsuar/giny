@@ -34,6 +34,13 @@ try {
     delete: (id: string) => ipcRenderer.invoke('deleteConversation', id),
     loadIndex: () => ipcRenderer.invoke('loadConversationsIndex'),
   })
+  contextBridge.exposeInMainWorld('projects', {
+    create: (name: string) => ipcRenderer.invoke('projects:create', name),
+    load: (id: string) => ipcRenderer.invoke('projects:load', id),
+    save: (project: any) => ipcRenderer.invoke('projects:save', project),
+    delete: (id: string) => ipcRenderer.invoke('projects:delete', id),
+    loadIndex: () => ipcRenderer.invoke('projects:loadIndex'),
+  })
   contextBridge.exposeInMainWorld('rag', {
     isAvailable: () => ipcRenderer.invoke('rag:isAvailable'),
     selectFolders: () => ipcRenderer.invoke('rag:selectFolders'),

@@ -12,6 +12,12 @@ import {
     getAvailableModels, 
     initializeDirectories, 
     initializeConversationsIndex,
+    initializeProjectsIndex,
+    createProject,
+    loadProject,
+    saveProject,
+    deleteProject,
+    loadProjectsIndex,
     createConversation, 
     loadConversation, 
     saveConversation, 
@@ -92,6 +98,7 @@ app.whenReady().then(async () => {
   try {
     await initializeDirectories()
     await initializeConversationsIndex()
+    await initializeProjectsIndex()
     console.log('File system initialized successfully')
   } catch (error) {
     console.error('Failed to initialize file system:', error)
@@ -127,6 +134,13 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
   ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
+
+  // Projects event handlers
+  ipcMain.handle('projects:create', (_evt, name: string) => createProject(name))
+  ipcMain.handle('projects:load', (_evt, id: string) => loadProject(id))
+  ipcMain.handle('projects:save', (_evt, project) => saveProject(project))
+  ipcMain.handle('projects:delete', (_evt, id: string) => deleteProject(id))
+  ipcMain.handle('projects:loadIndex', () => loadProjectsIndex())
 
   // RAG event handlers
   ipcMain.handle('rag:isAvailable', () => isRagAvailable())

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAtom } from 'jotai'
 
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
@@ -8,9 +8,13 @@ import { currentConversationAtom, loadConversationAtom, pinConversationAtom } fr
 import { selectedModelAtom } from '../../stores/models'
 
 import { InputSearch } from './InputSearch'
-import { ModelSelector, ChatOptionsModal } from "../modals"
+import { ModelSelector, ChatOptionsModal, CreateProjectModal } from "../modals"
 import { ChatList } from './ChatsList'
+import { ProjectList } from './ProjectList'
 import { MAIN_VIEWS } from '@shared/constants'
+import { NewProjectButton } from '../buttons/NewProjectButton'
+import { useAtomValue } from 'jotai'
+import { projectsIndexAtom } from '../../stores/projects'
 
 interface SidebarProps {
     isOpen: boolean
@@ -19,6 +23,7 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
+    const projectsIndex = useAtomValue(projectsIndexAtom)
     const [currentConversation] = useAtom(currentConversationAtom)
     const [, setCurrentConversation] = useAtom(currentConversationAtom)
     const [selectedModel] = useAtom(selectedModelAtom)
@@ -26,14 +31,23 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [, pinConversation] = useAtom(pinConversationAtom)
     
     const [modalModelsOpen, setModalModelsOpen] = useState(false)
+    const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const [chatOptionsModalOpen, setChatOptionsModalOpen] = useState(false)
     const [selectedConversationForOptions, setSelectedConversationForOptions] = useState<ConversationSummary | null>(null)
     const [searchFilter, setSearchFilter] = useState('')
+    const [projectsOpen, setProjectsOpen] = useState(false)
+    const [conversationsOpen, setConversationsOpen] = useState(false)
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
     const [docPanelOpen, setDocPanelOpen] = useAtom(docPanelOpenAtom)
     const [docPanelActiveTab, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
     const [mainView, setMainView] = useAtom(mainViewAtom)
+
+    useEffect(() => {
+        if (projectsIndex.length > 0) {
+            setProjectsOpen(true)
+        }
+    }, [projectsIndex.length])
 
     const handleNewConversation = () => {
         setMainView(MAIN_VIEWS.main)
@@ -53,11 +67,7 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
         chatOptionsButtonRef.current = event.currentTarget as HTMLButtonElement
     }
 
-    const handlePinConversation = async (conversation: ConversationSummary) => {
-        const newPinStatus = !conversation.isPinned
-        await pinConversation(conversation.id, newPinStatus)
-        setChatOptionsModalOpen(false)
-    }
+    const handleOpenCreateProject = useCallback(() => setCreateProjectOpen(true), [])
 
     return (
         <aside className={`
@@ -136,32 +146,64 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     </div>
                 )}
             </div>
-            
-            {isOpen && (
-                <>
-                <div className="pt-2">
-                    <InputSearch
-                        value={searchFilter}
-                        onChange={setSearchFilter}
-                    />
+
+            {projectsIndex.length === 0 && (
+                <div className={`px-4 pb-4 ${!isOpen && 'flex justify-center'}`}>
+                    <NewProjectButton onClick={handleOpenCreateProject} />
                 </div>
-                <div className="flex-1 overflow-y-auto">
-                    <div className="pb-4">
-                        <ChatList
-                            isSelected={(conversationId: string) =>
-                                currentConversation?.id === conversationId ||
-                                (chatOptionsModalOpen && selectedConversationForOptions?.id === conversationId)
-                            }
-                            onSelect={handleSelectConversation}
-                            onOpenOptions={handleOpenOptions}
-                            searchFilter={searchFilter}
-                        />
-                    </div>
-                </div>
-                </>
             )}
             
-            {/* Bottom settings button */}
+            {isOpen && (
+                <div className="flex-1 overflow-hidden">
+                    <div className="h-full overflow-y-auto">
+                        {projectsIndex.length > 0 && (
+                            <>
+                                <div className="px-4">
+                                    <SectionToggle
+                                        label="Projectes"
+                                        isOpen={projectsOpen}
+                                        onToggle={() => setProjectsOpen((prev) => !prev)}
+                                    />
+                                </div>
+                                {projectsOpen && (
+                                    <div className="pb-2">
+                                        <ProjectList />
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        <div className="px-4">
+                            <SectionToggle
+                                label="Converses"
+                                isOpen={conversationsOpen}
+                                onToggle={() => setConversationsOpen((prev) => !prev)}
+                            />
+                        </div>
+                        {conversationsOpen && (
+                            <>
+                                <div className="pt-2">
+                                    <InputSearch
+                                        value={searchFilter}
+                                        onChange={setSearchFilter}
+                                    />
+                                </div>
+                                <div className="pb-4">
+                                    <ChatList
+                                        isSelected={(conversationId: string) =>
+                                            currentConversation?.id === conversationId ||
+                                            (chatOptionsModalOpen && selectedConversationForOptions?.id === conversationId)
+                                        }
+                                        onSelect={handleSelectConversation}
+                                        onOpenOptions={handleOpenOptions}
+                                        searchFilter={searchFilter}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+            
             <div className={`mt-auto p-2 ${!isOpen && 'flex justify-center'}`}>
                 <button
                     onClick={() => setMainView(MAIN_VIEWS.settings)}
@@ -174,11 +216,17 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </button>
             </div>
 
+            {/* Fucntions modals  */}
             <ModelSelector
                 isOpen={modalModelsOpen}
                 onClose={() => setModalModelsOpen(false)}
                 selectedModel={selectedModel || undefined}
                 anchorElement={modelsRef.current}
+            />
+
+            <CreateProjectModal
+                isOpen={createProjectOpen}
+                onClose={() => setCreateProjectOpen(false)}
             />
 
             <ChatOptionsModal
@@ -187,9 +235,24 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 conversation={selectedConversationForOptions}
                 anchorElement={chatOptionsButtonRef.current}
             />
-
-            
-
         </aside>
     )
 }
+
+interface SectionToggleProps {
+    label: string
+    isOpen: boolean
+    onToggle: () => void
+}
+
+const SectionToggle = ({ label, isOpen, onToggle }: SectionToggleProps) => (
+    <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center justify-between rounded-md px-2 py-1 text-sm text-gray-500 hover:text-gray-700 transition"
+        aria-expanded={isOpen}
+    >
+        <span className="tracking-wide">{label}</span>
+        <KeyboardArrowDown className={`h-4 w-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+    </button>
+)

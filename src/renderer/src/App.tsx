@@ -3,6 +3,7 @@ import { useAtom } from 'jotai'
 import { AppRouter } from "@/components"
 import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { loadConversationsIndexAtom } from '@/stores/conversations'
+import { loadProjectsIndexAtom } from '@/stores/projects'
 import { isLoadingAtom, ragEnabledAtom, docPanelWidthAtom } from '@/stores/app'
 
 function App(): React.JSX.Element {
@@ -16,12 +17,14 @@ function App(): React.JSX.Element {
   const [, setAppLoading] = useAtom(isLoadingAtom)
   const [, setRagEnabled] = useAtom(ragEnabledAtom)
   const [, setDocPanelWidth] = useAtom(docPanelWidthAtom)
+  const [, loadProjects] = useAtom(loadProjectsIndexAtom)
 
   useEffect(() => {
     const initializeApp = async () => {
       await checkModels()
       await fetchModels()
       await loadConversations()
+      await loadProjects()
 
       try {
         const settings = await window.settings.get()
@@ -57,7 +60,7 @@ function App(): React.JSX.Element {
       await refreshModelStatus()
     }
     initializeApp()
-  }, [checkModels, fetchModels, loadConversations, selectModel, refreshModelStatus, activateModel])
+  }, [checkModels, fetchModels, loadConversations, loadProjects, selectModel, refreshModelStatus, activateModel])
 
   return <AppRouter />
 }
