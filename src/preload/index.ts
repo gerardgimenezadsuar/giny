@@ -24,6 +24,14 @@ try {
       ipcRenderer.invoke('generateResponse', modelId, prompt, config),
     getLoadedModels: () => ipcRenderer.invoke('getLoadedModels'),
     enforceLimit: (limit?: number) => ipcRenderer.invoke('models:enforceLimit', limit),
+    downloadFromUrl: (url: string, fileName?: string) =>
+      ipcRenderer.invoke('models:downloadFromUrl', { url, fileName }),
+    cancelDownload: () => ipcRenderer.invoke('models:cancelDownload'),
+    onDownloadProgress: (callback: (progress: any) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, progress: any) => callback(progress)
+      ipcRenderer.on('models:downloadProgress', listener)
+      return () => ipcRenderer.removeListener('models:downloadProgress', listener)
+    },
   })
   contextBridge.exposeInMainWorld('conversations', {
     create: (title: string, modelId: string) => ipcRenderer.invoke('createConversation', title, modelId),

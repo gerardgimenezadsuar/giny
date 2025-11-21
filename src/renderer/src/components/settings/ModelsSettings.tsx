@@ -6,6 +6,7 @@ import { MODEL_DEFAULTS } from '@shared/constants'
 import { ModelConfig } from '@shared/types'
 import { availableModelsAtom, selectedModelAtom, fetchAvailableModelsAtom } from '@renderer/stores/models'
 import { ModelsList } from './ModelsList'
+import { ModelDownloader } from './ModelDownloader'
 
 
 export const ModelsSettings = () => {
@@ -126,6 +127,9 @@ export const ModelsSettings = () => {
 
 	return (
 		<div className="grid gap-x-8" style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
+			<div className="col-span-2 mb-4">
+				<ModelDownloader />
+			</div>
 			<SettingsSelector
 				label="Àmbit de configuració"
 				description="Selecciona si vols aplicar a tots, al model seleccionat o a un model concret."

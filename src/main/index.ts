@@ -28,6 +28,8 @@ import {
     getSecureApiKey,
     setSecureApiKey,
     getFolderSize,
+    downloadModelFromUrl,
+    cancelModelDownload,
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
@@ -115,6 +117,15 @@ app.whenReady().then(async () => {
     generateResponse(modelId, prompt, config)
   )
   ipcMain.handle('models:enforceLimit', (_, limit?: number) => enforceLoadedModelsLimit(limit))
+  ipcMain.handle('models:downloadFromUrl', async (evt, options: { url: string; fileName?: string }) => {
+    if (!options?.url) {
+      throw new Error('Cal un enllaç vàlid de Hugging Face')
+    }
+    return downloadModelFromUrl(options.url, options.fileName, (progress) => {
+      evt.sender.send('models:downloadProgress', progress)
+    })
+  })
+  ipcMain.handle('models:cancelDownload', () => cancelModelDownload())
 
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string) => 

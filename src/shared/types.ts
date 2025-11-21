@@ -18,6 +18,22 @@ export interface Model {
     size?: number
 }
 
+export interface ModelDownloadProgress {
+    status: 'progress' | 'completed' | 'error' | 'cancelled'
+    fileName: string
+    downloaded: number
+    total: number
+    destPath?: string
+    error?: string
+}
+
+export interface ModelDownloadResult {
+    destPath: string
+    fileName: string
+    size: number
+    total: number
+}
+
 export interface ModelConfig {
     temperature: number
     topP: number

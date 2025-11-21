@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo, ModelDownloadProgress, ModelDownloadResult } from '@shared/types'
 
 export interface IElectronAPI {
   api: {
@@ -20,6 +20,10 @@ export interface IElectronAPI {
     unloadModel: (modelId: string) => Promise<boolean>
     generateResponse: (modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
     getLoadedModels: () => Promise<string[]>
+    enforceLimit: (limit?: number) => Promise<string[]>
+    downloadFromUrl: (url: string, fileName?: string) => Promise<ModelDownloadResult>
+    cancelDownload: () => Promise<boolean>
+    onDownloadProgress: (callback: (progress: ModelDownloadProgress) => void) => () => void
   }
   conversations: {
     create: (title: string, modelId: string) => Promise<Conversation>
@@ -32,15 +36,6 @@ export interface IElectronAPI {
   }
   toolActivity: {
     subscribe: (listener: (payload: any) => void) => () => void
-  }
-  conversations: {
-    create: (title: string) => Promise<Conversation>
-    load: (id: string) => Promise<Conversation | null>
-    save: (conversation: Conversation) => Promise<boolean>
-    addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Promise<Conversation | null>
-    delete: (id: string) => Promise<boolean>
-    loadIndex: () => Promise<ConversationSummary[]>
-    test: () => Promise<{ success: boolean; message?: string; error?: string }>
   }
   rag: {
     isAvailable: () => Promise<boolean>
