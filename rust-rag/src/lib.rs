@@ -1,10 +1,8 @@
 mod chunker;
 mod database;
-mod embeddings;
 mod indexer;
 mod retriever;
 mod search_index;
-mod types;
 
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
@@ -23,14 +21,14 @@ impl RagEngine {
         Ok(Self { db_path })
     }
 
-    /// Initialize the vector database
+    /// Initialize the search database
     #[napi]
     pub fn initialize(&self) -> Result<()> {
         database::initialize_db(&self.db_path)
             .map_err(|e| Error::from_reason(format!("Failed to initialize database: {}", e)))
     }
 
-    /// Index a folder and generate embeddings for all files
+    /// Index a folder and populate the BM25 search index (API key currently ignored)
     #[napi(ts_return_type = "Promise<IndexResult>")]
     pub fn index_folder(&self, folder_path: String, api_key: String) -> AsyncTask<IndexFolderTask> {
         AsyncTask::new(IndexFolderTask {
@@ -40,7 +38,7 @@ impl RagEngine {
         })
     }
 
-    /// Search for relevant chunks based on a query
+    /// Search for relevant chunks using BM25 (API key currently ignored)
     #[napi(ts_return_type = "Promise<SearchResult[]>")]
     pub fn search(
         &self,

@@ -14,20 +14,6 @@ napi-derive = "2.16"
 # SQLite with vector search
 rusqlite = { version = "0.32", features = ["bundled"] }
 
-# HTTP client for OpenAI API
-reqwest = { version = "0.12", features = ["json", "blocking"] }
-
-# JSON serialization
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-
-# Text processing
-unicode-segmentation = "1.11"
-
-# Error handling
-thiserror = "1.0"
-anyhow = "1.0"
-
 # Full-text search
 tantivy = { version = "0.22", features = ["mmap"] }
 

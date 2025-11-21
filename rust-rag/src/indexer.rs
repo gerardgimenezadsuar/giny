@@ -29,7 +29,7 @@ pub async fn index_folder(
     }
 
     if !api_key.trim().is_empty() {
-        println!("[RAG] Semantic embeddings are temporarily disabled; ignoring provided API key.");
+        println!("[RAG] Semantic embeddings are disabled (BM25 only); ignoring provided API key.");
     }
 
     let chunker_config = ChunkerConfig::default();
@@ -137,7 +137,6 @@ async fn process_file(
             &chunk.content,
             &file_path_str,
             chunk.index as u32,
-            None,
         )?;
 
         search_indexer.add_chunk(&file_path_str, chunk.index as u32, &chunk.content)?;

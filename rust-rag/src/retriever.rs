@@ -41,6 +41,7 @@ pub async fn search(
 }
 
 /// Format search results as context for RAG
+#[allow(dead_code)]
 pub fn format_context_for_rag(results: &[SearchResult]) -> String {
     if results.is_empty() {
         return String::new();

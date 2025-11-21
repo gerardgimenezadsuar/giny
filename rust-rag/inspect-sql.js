@@ -40,7 +40,6 @@ try {
     const chunks = db.prepare(`
       SELECT id, file_path, chunk_index,
              substr(content, 1, 60) as content_preview,
-             length(embedding) as embedding_size,
              created_at
       FROM chunks
       ORDER BY created_at DESC
@@ -51,7 +50,7 @@ try {
     chunks.forEach(c => {
       console.log(`    [${c.id}] ${path.basename(c.file_path)} #${c.chunk_index}`);
       console.log(`        "${c.content_preview}..."`);
-      console.log(`        Embedding: ${c.embedding_size} bytes`);
+      console.log('        Embeddings: disabled (column is empty)');
     });
   }
 
@@ -95,13 +94,6 @@ try {
   const stats = require('fs').statSync(dbPath);
   const sizeMB = (stats.size / 1024 / 1024).toFixed(2);
   console.log('\n💾 Database Size:', sizeMB, 'MB');
-
-  // Average embedding dimensions
-  if (chunksCount.count > 0) {
-    const sample = db.prepare('SELECT embedding FROM chunks LIMIT 1').get();
-    const dimensions = sample.embedding.length / 4; // 4 bytes per f32
-    console.log('📊 Embedding Dimensions:', dimensions);
-  }
 
   db.close();
   console.log('\n✅ Inspection complete');

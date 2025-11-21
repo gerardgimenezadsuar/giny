@@ -89,9 +89,8 @@ const resolveApiKey = async (providedKey?: string): Promise<string> => {
     return envKey
   }
 
-  throw new Error(
-    'OpenAI API key is not configured. Set it via the app settings or add OPENAI_API_KEY to your .env file.'
-  )
+  // With BM25-only search the API key is optional; return empty string when none is configured.
+  return ''
 }
 
 export const indexFolder = async (

@@ -9,7 +9,7 @@ export interface IndexFolderParams {
 
 export const indexFolderDefinition: FunctionDefinition = {
     name: 'indexFolder',
-    description: 'Index all files in a folder for RAG (Retrieval-Augmented Generation). This creates embeddings for all supported text files in the folder and stores them in a vector database for later retrieval. Use this when the user wants to enable semantic search over their documents.',
+    description: 'Index all files in a folder for RAG (Retrieval-Augmented Generation). This builds a BM25 full-text index for supported text files (semantic embeddings currently disabled). Use this when the user wants to enable lexical search over their documents.',
     parameters: {
         type: 'object',
         properties: {
@@ -29,13 +29,7 @@ export const indexFolderHandler = async (
     try {
         const { folderPath } = params
 
-        const apiKey = await getSecureApiKey()
-        if (!apiKey) {
-            return {
-                success: false,
-                error: 'OpenAI API key is not configured',
-            }
-        }
+        const apiKey = (await getSecureApiKey()) ?? ''
 
         const result = await indexFolder(folderPath, apiKey)
 
