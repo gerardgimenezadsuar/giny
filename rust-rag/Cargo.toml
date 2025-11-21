@@ -40,6 +40,9 @@ walkdir = "2.5"
 # PDF text extraction
 pdf-extract = "0.7"
 
+# Fallback PDF parsing
+lopdf = "0.34"
+
 # DOCX text extraction
 docx-rs = "0.4"
 

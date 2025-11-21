@@ -23,21 +23,27 @@ const loadRagModule = async () => {
   if (ragModule) return ragModule
 
   try {
-    // Resolve path dev vs production
     if (app.isPackaged) {
-      // prod
-      const prodPath = path.join(process.resourcesPath, 'rust-rag')
-      try {
-        // loader NAPI index.js
-        ragModule = require(prodPath)
-        return ragModule
-      } catch (e) {
-        const prodIndex = path.join(prodPath, 'index.js')
-        ragModule = require(prodIndex)
-        return ragModule
+      const resourceCandidates = [
+        path.join(process.resourcesPath, 'rust-rag'),
+        path.join(app.getAppPath(), 'rust-rag')
+      ]
+
+      for (const candidate of resourceCandidates) {
+        try {
+          ragModule = require(candidate)
+          return ragModule
+        } catch (_error) {
+          try {
+            const candidateIndex = path.join(candidate, 'index.js')
+            ragModule = require(candidateIndex)
+            return ragModule
+          } catch {
+            // try next candidate
+          }
+        }
       }
     } else {
-      // dev
       ragModule = require('../../rust-rag')
       return ragModule
     }

@@ -11,6 +11,13 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+extraResources:
+  - from: rust-rag
+    to: rust-rag
+    filter:
+      - index.js
+      - package.json
+      - '*.node'
 win:
   executableName: xat-admin-cat
 nsis:

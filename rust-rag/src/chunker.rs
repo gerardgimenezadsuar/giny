@@ -107,8 +107,38 @@ pub fn extract_text_from_file(file_path: &str, content: &[u8]) -> Result<String,
 
 /// Extract text from PDF file
 fn extract_text_from_pdf(content: &[u8]) -> Result<String, String> {
-    pdf_extract::extract_text_from_mem(content)
-        .map_err(|e| format!("Failed to extract text from PDF: {}", e))
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+
+    let extraction_result = catch_unwind(AssertUnwindSafe(|| {
+        pdf_extract::extract_text_from_mem(content)
+    }));
+
+    let primary_error = match extraction_result {
+        Ok(Ok(text)) => return Ok(text),
+        Ok(Err(err)) => format!("Failed to extract text from PDF: {}", err),
+        Err(panic_payload) => {
+            let panic_message = if let Some(message) = panic_payload.downcast_ref::<&str>() {
+                message.to_string()
+            } else if let Some(message) = panic_payload.downcast_ref::<String>() {
+                message.clone()
+            } else {
+                "Unknown panic while extracting text from PDF".to_string()
+            };
+
+            format!(
+                "Failed to extract text from PDF due to internal panic: {}",
+                panic_message
+            )
+        }
+    };
+
+    match fallback_pdf_extraction(content) {
+        Ok(text) => Ok(text),
+        Err(fallback_error) => Err(format!(
+            "{}; fallback parser also failed: {}",
+            primary_error, fallback_error
+        )),
+    }
 }
 
 /// Extract text from DOCX file
@@ -136,6 +166,23 @@ fn extract_text_from_docx(content: &[u8]) -> Result<String, String> {
     }
 
     Ok(text)
+}
+
+fn fallback_pdf_extraction(content: &[u8]) -> Result<String, String> {
+    use lopdf::Document;
+
+    let doc = Document::load_mem(content)
+        .map_err(|e| format!("Fallback failed to load PDF: {}", e))?;
+
+    let mut page_numbers: Vec<u32> = doc.get_pages().keys().copied().collect();
+    if page_numbers.is_empty() {
+        return Ok(String::new());
+    }
+
+    page_numbers.sort_unstable();
+
+    doc.extract_text(&page_numbers)
+        .map_err(|e| format!("Fallback failed to extract text: {}", e))
 }
 
 #[cfg(test)]
