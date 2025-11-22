@@ -122,7 +122,8 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             modelPath,
             contextSize: MODEL_SETTINGS.contextSize,
             threads: MODEL_SETTINGS.threads,
-            gpuLayers: MODEL_SETTINGS.gpuLayers
+            gpuLayers: MODEL_SETTINGS.gpuLayers,
+            defaultContextFlashAttention: MODEL_SETTINGS.flashAttention
         })
 
         // create context and session - llama cpp docs for more info
@@ -190,13 +191,13 @@ export const generateResponse = async (
                 topP: config.topP,
                 topK: config.topK,
                 maxTokens: config.maxTokens,
-                onToken: (chunk: string) => {
-                    tokensUsed++
+                onTextChunk: (chunk: string) => {
                     generatedText += chunk
                     onToken(chunk)
                 }
             })
             generatedText = response
+            tokensUsed = Math.ceil(generatedText.length / 4)
         } else {
             // non-streaming responses
             const response = await loadedModel.session.prompt(prompt, {

@@ -11,6 +11,7 @@ export const modelUsageAtom = atom<Map<string, number>>(new Map())
 export const isGeneratingAtom = atom<boolean>(false)
 export const isLoadingModelAtom = atom<boolean>(false)
 export const currentModelConfigAtom = atom<ModelConfig>(MODEL_DEFAULTS)
+export const streamingResponseAtom = atom<{ requestId: string; text: string } | null>(null)
 
 const calculateModelStatus = (modelId: string, loadedModels: string[], modelUsage: Map<string, number>) => {
   const isLoaded = loadedModels.includes(modelId)
@@ -112,6 +113,12 @@ export const unloadModelAtom = atom(
 export const generateResponseAtom = atom(
   null,
   async (_get, set, modelId: string, prompt: string, config?: ModelConfig) => {
+    let cleanupListeners: Array<() => void> = []
+    const cleanup = () => {
+      cleanupListeners.forEach(fn => fn && fn())
+      cleanupListeners = []
+    }
+    const requestId = `stream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
     try {
       set(isGeneratingAtom, true)
       
@@ -144,7 +151,36 @@ export const generateResponseAtom = atom(
         }
       }
 
-      const response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+      set(streamingResponseAtom, { requestId, text: '' })
+      const onChunk = window.models.onResponseStreamChunk((payload) => {
+        if (!payload || payload.requestId !== requestId) return
+        set(streamingResponseAtom, (prev) => {
+          if (prev && prev.requestId === requestId) {
+            return { requestId, text: prev.text + (payload.token || '') }
+          }
+          return { requestId, text: payload.token || '' }
+        })
+      })
+      const onError = window.models.onResponseStreamError((payload) => {
+        if (!payload || payload.requestId !== requestId) return
+        console.error('Streaming error from main process:', payload.message)
+        set(streamingResponseAtom, null)
+      })
+      const onEnd = window.models.onResponseStreamEnd((payload) => {
+        if (!payload || payload.requestId !== requestId) return
+        // keep the final text in state until caller persists the message
+      })
+      cleanupListeners = [onChunk, onError, onEnd]
+
+      let response: InferenceResponse
+      try {
+        response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+      } catch (streamError) {
+        console.error('Streaming generation failed, falling back to non-streaming:', streamError)
+        set(streamingResponseAtom, null)
+        cleanup()
+        response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+      }
       
       const currentUsage = _get(modelUsageAtom)
       const newUsage = new Map(currentUsage)
@@ -154,8 +190,10 @@ export const generateResponseAtom = atom(
       return response
     } catch (error) {
       console.error('Error generating response:', error)
+      set(streamingResponseAtom, null)
       throw error
     } finally {
+      cleanup()
       set(isGeneratingAtom, false)
     }
   }

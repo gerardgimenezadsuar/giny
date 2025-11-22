@@ -22,6 +22,8 @@ try {
     unloadModel: (modelId: string) => ipcRenderer.invoke('unloadModel', modelId),
     generateResponse: (modelId: string, prompt: string, config: ModelConfig) => 
       ipcRenderer.invoke('generateResponse', modelId, prompt, config),
+    generateResponseStream: (requestId: string, modelId: string, prompt: string, config: ModelConfig) =>
+      ipcRenderer.invoke('generateResponseStream', requestId, modelId, prompt, config),
     getLoadedModels: () => ipcRenderer.invoke('getLoadedModels'),
     enforceLimit: (limit?: number) => ipcRenderer.invoke('models:enforceLimit', limit),
     downloadFromUrl: (url: string, fileName?: string) =>
@@ -31,6 +33,21 @@ try {
       const listener = (_event: Electron.IpcRendererEvent, progress: any) => callback(progress)
       ipcRenderer.on('models:downloadProgress', listener)
       return () => ipcRenderer.removeListener('models:downloadProgress', listener)
+    },
+    onResponseStreamChunk: (callback: (payload: { requestId: string; token: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: { requestId: string; token: string }) => callback(payload)
+      ipcRenderer.on('models:responseStreamChunk', listener)
+      return () => ipcRenderer.removeListener('models:responseStreamChunk', listener)
+    },
+    onResponseStreamEnd: (callback: (payload: { requestId: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: { requestId: string }) => callback(payload)
+      ipcRenderer.on('models:responseStreamEnd', listener)
+      return () => ipcRenderer.removeListener('models:responseStreamEnd', listener)
+    },
+    onResponseStreamError: (callback: (payload: { requestId: string; message?: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: { requestId: string; message?: string }) => callback(payload)
+      ipcRenderer.on('models:responseStreamError', listener)
+      return () => ipcRenderer.removeListener('models:responseStreamError', listener)
     },
   })
   contextBridge.exposeInMainWorld('conversations', {

@@ -12,7 +12,10 @@ export const MODEL_DEFAULTS = {
 export const MODEL_SETTINGS = {
     contextSize: 16384,
     threads: 4,
-    gpuLayers: 0
+    // Use Metal offloading on Apple Silicon; "auto" lets node-llama-cpp decide how many layers fit in VRAM
+    gpuLayers: 'auto' as const,
+    // Enable flash attention by default when supported to speed up inference
+    flashAttention: true
 }
 
 export const DEFAULT_MAX_LOADED_MODELS = 2

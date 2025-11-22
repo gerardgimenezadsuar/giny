@@ -19,6 +19,10 @@ export interface IElectronAPI {
     loadModel: (modelId: string) => Promise<boolean>
     unloadModel: (modelId: string) => Promise<boolean>
     generateResponse: (modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
+    generateResponseStream: (requestId: string, modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
+    onResponseStreamChunk: (callback: (payload: { requestId: string; token: string }) => void) => () => void
+    onResponseStreamEnd: (callback: (payload: { requestId: string }) => void) => () => void
+    onResponseStreamError: (callback: (payload: { requestId: string; message?: string }) => void) => () => void
     getLoadedModels: () => Promise<string[]>
     enforceLimit: (limit?: number) => Promise<string[]>
     downloadFromUrl: (url: string, fileName?: string) => Promise<ModelDownloadResult>

@@ -116,6 +116,21 @@ app.whenReady().then(async () => {
   ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
     generateResponse(modelId, prompt, config)
   )
+  ipcMain.handle('generateResponseStream', async (event, requestId: string, modelId: string, prompt: string, config: any) => {
+    try {
+      const response = await generateResponse(modelId, prompt, config, (token: string) => {
+        event.sender.send('models:responseStreamChunk', { requestId, token })
+      })
+      event.sender.send('models:responseStreamEnd', { requestId })
+      return response
+    } catch (error: any) {
+      event.sender.send('models:responseStreamError', { 
+        requestId, 
+        message: error?.message || 'Error generating response' 
+      })
+      throw error
+    }
+  })
   ipcMain.handle('models:enforceLimit', (_, limit?: number) => enforceLoadedModelsLimit(limit))
   ipcMain.handle('models:downloadFromUrl', async (evt, options: { url: string; fileName?: string }) => {
     if (!options?.url) {

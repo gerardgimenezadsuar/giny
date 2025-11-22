@@ -4,7 +4,7 @@ import { useAtomValue } from 'jotai'
 import { BlurOnOutlined } from '@mui/icons-material'
 
 import { currentConversationAtom } from '../../stores/conversations'
-import { isGeneratingAtom } from '../../stores/models'
+import { isGeneratingAtom, streamingResponseAtom } from '../../stores/models'
 import { InputChat } from './InputChat'
 import { MessageBubble } from './MessageBubble'
 import { AssistantActivityBubble } from './AssistantActivityBubble'
@@ -14,6 +14,7 @@ export const ConversationArea = () => {
 
     const currentConversation = useAtomValue(currentConversationAtom)
     const isGenerating = useAtomValue(isGeneratingAtom)
+    const streamingResponse = useAtomValue(streamingResponseAtom)
     const scrollContainerRef = useRef<HTMLDivElement>(null)
 
     const displayMessages = useMemo(() => {
@@ -26,7 +27,7 @@ export const ConversationArea = () => {
         const el = scrollContainerRef.current
         if (!el) return
         el.scrollTop = el.scrollHeight
-    }, [currentConversation?.id, displayMessages.length, isGenerating])
+    }, [currentConversation?.id, displayMessages.length, isGenerating, streamingResponse?.text])
 
     if (!currentConversation) {
         return (
@@ -51,7 +52,17 @@ export const ConversationArea = () => {
                         <MessageBubble key={message.id} message={message} isLastAssistant={idx === displayMessages.length - 1 && message.role === 'assistant'} />
                     ))}
 
-                    {isGenerating && (
+                    {streamingResponse ? (
+                        <MessageBubble 
+                            message={{
+                                id: `stream-${streamingResponse.requestId}`,
+                                role: 'assistant',
+                                content: streamingResponse.text || '...',
+                                timestamp: new Date().toISOString()
+                            }}
+                            isLastAssistant
+                        />
+                    ) : isGenerating && (
                         <div className="flex justify-start">
                             <div className="max-w-[75%] flex items-start gap-3">
                                 <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-gray-600">

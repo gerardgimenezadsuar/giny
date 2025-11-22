@@ -1,11 +1,10 @@
 import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
 import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
-import { selectedModelAtom } from './models'
+import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from './models'
 import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
 import { selectedCitationAtom } from './rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
-import { generateResponseAtom } from './models'
 import { notify } from '@renderer/hooks/useNotification'
 
 
@@ -369,6 +368,7 @@ export const sendUserMessageAtom = atom(
                     }
                     
                     await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)
+                    set(streamingResponseAtom, null)
 
                     try {
                         await notify('Resposta rebuda', 'Has rebut una resposta del model')
@@ -386,6 +386,7 @@ export const sendUserMessageAtom = atom(
                     }
                 } catch (error) {
                     console.error('Error generating AI response:', error)
+                    set(streamingResponseAtom, null)
                     const fallbackMessage = {
                         role: 'assistant' as const,
                         content: 'Ho sento, hi ha hagut un error generant la resposta. Si us plau, torna-ho a provar.',
