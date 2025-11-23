@@ -16,6 +16,7 @@ export const ConversationArea = () => {
     const isGenerating = useAtomValue(isGeneratingAtom)
     const streamingResponse = useAtomValue(streamingResponseAtom)
     const scrollContainerRef = useRef<HTMLDivElement>(null)
+    const waitingForAnswer = !!(streamingResponse && (!streamingResponse.text || streamingResponse.text.trim() === ''))
 
     const displayMessages = useMemo(() => {
         const all = currentConversation?.messages ?? []
@@ -52,7 +53,18 @@ export const ConversationArea = () => {
                         <MessageBubble key={message.id} message={message} isLastAssistant={idx === displayMessages.length - 1 && message.role === 'assistant'} />
                     ))}
 
-                    {streamingResponse ? (
+                    {waitingForAnswer ? (
+                        <div className="flex justify-start">
+                            <div className="max-w-[75%] flex items-start gap-3">
+                                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-gray-600">
+                                    <BlurOnOutlined className="w-4 h-4" />
+                                </div>
+                                <div className="text-gray-800">
+                                    <AssistantActivityBubble waitingForAnswer />
+                                </div>
+                            </div>
+                        </div>
+                    ) : streamingResponse ? (
                         <MessageBubble 
                             message={{
                                 id: `stream-${streamingResponse.requestId}`,
