@@ -10,15 +10,17 @@ export const MODEL_DEFAULTS = {
 }
 
 export const MODEL_SETTINGS = {
-    contextSize: 16384,
+    // Use a smaller default context to reduce baseline RAM/VRAM usage
+    contextSize: 8192,
     threads: 4,
     // Use Metal offloading on Apple Silicon; "auto" lets node-llama-cpp decide how many layers fit in VRAM
     gpuLayers: 'auto' as const,
-    // Enable flash attention by default when supported to speed up inference
-    flashAttention: true
+    // Disable flash attention by default to lower VRAM footprint; can be re-enabled in settings if desired
+    flashAttention: false
 }
 
-export const DEFAULT_MAX_LOADED_MODELS = 2
+// Keep only one model in memory by default to avoid VRAM pressure on smaller GPUs
+export const DEFAULT_MAX_LOADED_MODELS = 1
 export const MAX_MAX_LOADED_MODELS = 8
 export const DEFAULT_CONTEXT_CAP = 1 * 1024 * 1024 * 1024 // 1 GB
 

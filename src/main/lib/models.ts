@@ -43,6 +43,12 @@ const getLlamaInstance = async (): Promise<LlamaInstance> => {
 }
 
 const loadedModels = new Map<string, LoadedModel>()
+const FALLBACK_CONTEXT_SIZE = 4096
+
+const isOutOfDeviceMemoryError = (error: any): boolean => {
+    const msg = (error?.message || '').toString().toLowerCase()
+    return msg.includes('outofdevicememory') || msg.includes('vk_error_out_of_device_memory')
+}
 
 export const checkModels = async (): Promise<boolean> => {
     try {
@@ -110,7 +116,6 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             await unloadLeastUsedModel()
         }
 
-        const llama = await getLlamaInstance()
         const { modelsPath } = getAppPaths()
         const modelPath = path.join(modelsPath, `${modelId}.gguf`)
         
@@ -118,13 +123,33 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             throw new Error(`Model file not found: ${modelPath}`)
         }
 
-        const model = await llama.loadModel({
+        const llama = await getLlamaInstance()
+        const baseConfig = {
             modelPath,
             contextSize: MODEL_SETTINGS.contextSize,
             threads: MODEL_SETTINGS.threads,
             gpuLayers: MODEL_SETTINGS.gpuLayers,
             defaultContextFlashAttention: MODEL_SETTINGS.flashAttention
-        })
+        }
+        const fallbackConfig = {
+            ...baseConfig,
+            contextSize: Math.min(baseConfig.contextSize, FALLBACK_CONTEXT_SIZE),
+            gpuLayers: 0, // CPU-only fallback
+            defaultContextFlashAttention: false
+        }
+        const loadWithConfig = async (config: any) => llama.loadModel(config)
+
+        let model: any
+        try {
+            model = await loadWithConfig(baseConfig)
+        } catch (error) {
+            if (isOutOfDeviceMemoryError(error)) {
+                console.warn('GPU out of memory loading model, retrying with CPU and smaller context')
+                model = await loadWithConfig(fallbackConfig)
+            } else {
+                throw error
+            }
+        }
 
         // create context and session - llama cpp docs for more info
         const context = await model.createContext()
