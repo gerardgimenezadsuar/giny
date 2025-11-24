@@ -1,13 +1,14 @@
-import { useState } from 'react'
-import { useAtom } from 'jotai'
+import { useMemo, useState } from 'react'
+import { useAtom, useAtomValue } from 'jotai'
 
-import { BlurOnOutlined, Storage } from "@mui/icons-material"
+import { BlurOnOutlined, Storage, WorkspacesOutlined } from "@mui/icons-material"
 import { getEstimatedLoadTime } from "@renderer/func"
 import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
-import { sendUserMessageAtom } from "@renderer/stores/conversations"
+import { currentConversationAtom, sendUserMessageAtom } from "@renderer/stores/conversations"
 
 import { SendBtn } from "../buttons/SendBtn"
 import { ragEnabledAtom } from '@renderer/stores/app'
+import { projectsIndexAtom } from '@renderer/stores/projects'
 
 
 interface InputChatProps {
@@ -24,11 +25,21 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
     const [loadedModels] = useAtom(loadedModelsAtom)
     const [, sendUserMessage] = useAtom(sendUserMessageAtom)
     const [enableRag, setEnableRag] = useAtom(ragEnabledAtom)
+    const currentConversation = useAtomValue(currentConversationAtom)
+    const projectsIndex = useAtomValue(projectsIndexAtom)
 
     const [messageText, setMessageText] = useState('')
     
     const isModelReady = selectedModel && loadedModels.includes(selectedModel.id)
     const isInputDisabled = !isModelReady
+
+    // show if the chat is related to a project
+    const projectContextId = projectId || currentConversation?.projectId || null
+    const projectContextLabel = useMemo(() => {
+        if (!projectContextId) return null
+        const project = projectsIndex.find((p) => p.id === projectContextId)
+        return project?.name || projectContextId
+    }, [projectContextId, projectsIndex])
     
     const getPlaceholder = () => {
         if (!selectedModel) return "Selecciona un model per començar..."
@@ -81,49 +92,58 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
                 />
                 
                 {/* bottom area */}
-                <div className="absolute left-4 bottom-4 flex items-center space-x-4">
-                    <div className="bg-gray-100 px-3 py-1 rounded-full relative overflow-hidden">
-                        <div className="flex items-center space-x-2">
-                            <BlurOnOutlined className="text-gray-500"/>
-                            <span className="text-sm text-gray-600">
-                                {selectedModel ? selectedModel.name : "Cap model seleccionat"}
-                            </span>
-                        </div>
-                        
-                        {isLoadingModel && (
-                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-200">
-                                <div 
-                                    className="h-full bg-blue-500"
-                                    style={{
-                                        animation: `progress ${getEstimatedLoadTime(selectedModel)}s ease-out forwards`
-                                    }}
-                                ></div>
+                <div className="absolute left-4 right-4 bottom-4 flex items-center">
+                    <div className="flex items-center space-x-4">
+                        <div className="bg-gray-100 px-3 py-1 rounded-full relative overflow-hidden">
+                            <div className="flex items-center space-x-2">
+                                <BlurOnOutlined className="text-gray-500"/>
+                                <span className="text-sm text-gray-600">
+                                    {selectedModel ? selectedModel.name : "Cap model seleccionat"}
+                                </span>
                             </div>
-                        )}
+                            
+                            {isLoadingModel && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-200">
+                                    <div 
+                                        className="h-full bg-blue-500"
+                                        style={{
+                                            animation: `progress ${getEstimatedLoadTime(selectedModel)}s ease-out forwards`
+                                        }}
+                                    ></div>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                setEnableRag(v => !v)
+                                try {
+                                    await window.settings.update({ ragContextEnabled: !enableRag })
+                                } catch (e) {
+                                    console.error('Error persisting ragContextEnabled:', e)
+                                }
+                            }}
+                            aria-pressed={enableRag}
+                            title="Toggle context from indexed documents"
+                            className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 ${
+                                enableRag
+                                    ? 'bg-blue-50 border border-blue-200 text-blue-700'
+                                    : 'bg-transparent border border-transparent text-gray-400 hover:bg-gray-100'
+                            }`}
+                        >
+                            <Storage fontSize="small" className={enableRag ? 'text-blue-600' : 'text-gray-400'} />
+                            {enableRag && (
+                                <span className="text-sm mx-2">{projectContextLabel ? 'Context del projecte' : 'Context'}</span>
+                            )}
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        onClick={async () => {
-                            setEnableRag(v => !v)
-                            try {
-                                await window.settings.update({ ragContextEnabled: !enableRag })
-                            } catch (e) {
-                                console.error('Error persisting ragContextEnabled:', e)
-                            }
-                        }}
-                        aria-pressed={enableRag}
-                        title="Toggle context from indexed documents"
-                        className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 ${
-                            enableRag
-                                ? 'bg-blue-50 border border-blue-200 text-blue-700'
-                                : 'bg-transparent border border-transparent text-gray-400 hover:bg-gray-100'
-                        }`}
-                    >
-                        <Storage fontSize="small" className={enableRag ? 'text-blue-600' : 'text-gray-400'} />
-                        {enableRag && (
-                            <span className="text-sm mx-2">Context</span>
-                        )}
-                    </button>
+
+                    {projectContextLabel && (
+                        <div className="ml-auto px-3 py-1 rounded-full flex items-center space-x-2 border border-gray-200 max-w-xs" title={projectContextLabel}>
+                            <WorkspacesOutlined className="text-gray-500" fontSize="small" />
+                            <span className="text-sm text-gray-700 truncate">{projectContextLabel}</span>
+                        </div>
+                    )}
                 </div>
                 
                 {/* right icons */}
