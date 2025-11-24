@@ -253,6 +253,56 @@ export const renameConversationAtom = atom(
 	}
 )
 
+type ConversationProjectPayload = {
+	conversationId: string
+	projectId: string | null
+}
+
+export const setConversationProjectAtom = atom(
+	null,
+	async (get, set, payload: ConversationProjectPayload) => {
+		const { conversationId, projectId } = payload
+		try {
+			const conversation = await window.conversations.load(conversationId)
+			if (!conversation) {
+				console.error('Conversation not found when updating project:', conversationId)
+				return false
+			}
+
+			const updated = {
+				...conversation,
+				projectId: projectId || undefined,
+				updatedAt: new Date().toISOString(),
+			}
+
+			const success = await window.conversations.save(updated)
+			if (!success) return false
+
+			const current = get(currentConversationAtom)
+			if (current?.id === conversationId) {
+				set(currentConversationAtom, updated)
+			}
+
+			const currentIndex = get(conversationsIndexAtom)
+			const updatedIndex = currentIndex.map(summary =>
+				summary.id === conversationId
+					? {
+						...summary,
+						projectId: projectId || undefined,
+						updatedAt: updated.updatedAt,
+					}
+					: summary
+			)
+			set(conversationsIndexAtom, updatedIndex)
+
+			return true
+		} catch (error) {
+			console.error('Error updating conversation project:', error)
+			return false
+		}
+	}
+)
+
 export const pinConversationAtom = atom(
     null,
     async (get, set, id: string, pin: boolean) => {

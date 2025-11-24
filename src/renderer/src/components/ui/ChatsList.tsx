@@ -2,6 +2,8 @@ import { ConversationSummary } from '@shared/types'
 import { MoreHoriz } from '@mui/icons-material'
 import { useAtomValue } from 'jotai'
 import { conversationsIndexAtom } from '@renderer/stores/conversations'
+import { mainViewAtom } from '@/stores/app'
+import { MAIN_VIEWS } from '@shared/constants'
  
 
 
@@ -24,12 +26,12 @@ const SectionHeader = ({ title }: { title: string }) => (
 
 const ChatItem = ({ 
     conversation, 
-    isSelected, 
+    isActive, 
     onSelect, 
     onOpenOptions,
 }: {
     conversation: ConversationSummary
-    isSelected: boolean
+    isActive: boolean
     onSelect: (conversationId: string) => void
     onOpenOptions: (conversation: ConversationSummary, event: React.MouseEvent) => void
 }) => {
@@ -37,7 +39,7 @@ const ChatItem = ({
         <div
             onClick={() => { onSelect(conversation.id) }}
             className={`flex items-center space-x-2 px-4 py-1 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2 group ${
-                isSelected ? 'bg-gray-200' : ''
+                isActive ? 'bg-gray-200' : ''
             }`}
         >
             <div className="flex items-center space-x-1 flex-1 min-w-0">
@@ -48,7 +50,7 @@ const ChatItem = ({
             <button
                 onClick={(e) => onOpenOptions(conversation, e)}
                 className={`transition-opacity p-0.5 rounded-sm flex-shrink-0 ${
-                    isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                    isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 }`}
             >
                 <MoreHoriz className="w-3 h-3 text-gray-400 hover:text-gray-600" fontSize='small' />
@@ -65,6 +67,8 @@ export const ChatList = ({
 }: ChatListProps) => {
 
     const conversations = useAtomValue(conversationsIndexAtom)
+    const mainView = useAtomValue(mainViewAtom)
+    const isChatScreen = mainView === MAIN_VIEWS.main
 
     const filteredConversations = conversations.filter(conversation =>
         conversation.title.toLowerCase().includes(searchFilter.toLowerCase())
@@ -100,7 +104,7 @@ export const ChatList = ({
                         <ChatItem
                             key={conversation.id}
                             conversation={conversation}
-                            isSelected={isSelected(conversation.id)}
+                            isActive={isChatScreen && isSelected(conversation.id)}
                             onSelect={onSelect}
                             onOpenOptions={onOpenOptions}
                         />
@@ -122,7 +126,7 @@ export const ChatList = ({
                         <ChatItem
                             key={conversation.id}
                             conversation={conversation}
-                            isSelected={isSelected(conversation.id)}
+                            isActive={isChatScreen && isSelected(conversation.id)}
                             onSelect={onSelect}
                             onOpenOptions={onOpenOptions}
                         />

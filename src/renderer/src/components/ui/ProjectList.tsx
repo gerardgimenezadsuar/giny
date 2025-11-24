@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
-import { MoreHoriz } from '@mui/icons-material'
+import { MoreHoriz, WorkspacesOutlined } from '@mui/icons-material'
 import { mainViewAtom } from '@/stores/app'
-import { projectsIndexAtom, selectProjectAtom } from '@renderer/stores/projects'
+import { MAIN_VIEWS } from '@shared/constants'
+import { currentProjectAtom, projectsIndexAtom, selectProjectAtom } from '@renderer/stores/projects'
 
 import { NewProjectButton } from '../buttons/NewProjectButton'
 import { ProjectOptionsModal, CreateProjectModal } from '../modals'
@@ -13,7 +14,8 @@ type ProjectSummary = { id: string; name: string }
 export const ProjectList = () => {
 
 	const projectes = useAtomValue(projectsIndexAtom)
-	const [, setMainView] = useAtom(mainViewAtom)
+	const currentProject = useAtomValue(currentProjectAtom)
+	const [mainView, setMainView] = useAtom(mainViewAtom)
 	const [, selectProject] = useAtom(selectProjectAtom)
 	const [optionsOpen, setOptionsOpen] = useState(false)
 	const [selectedProject, setSelectedProject] = useState<ProjectSummary | null>(null)
@@ -54,28 +56,35 @@ export const ProjectList = () => {
             <div className="px-4">
                 <NewProjectButton onClick={handleOpenCreate} />
             </div>
-			{projectes.map((projecte) => (
-				<div
-					key={projecte.id}
-					className={`flex items-center space-x-2 px-4 py-1 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2 group ${
-						selectedProject?.id === projecte.id && optionsOpen ? 'bg-gray-200' : ''
-					}`}
-					onClick={() => handleSelectProject(projecte)}
-				>
-					<div className="flex items-center space-x-1 flex-1 min-w-0">
-						<span className="text-sm text-gray-700 truncate">
-							{projecte.name}
-						</span>
-					</div>
-					<button
-						className="transition-opacity p-0.5 rounded-sm flex-shrink-0 opacity-0 group-hover:opacity-100"
-						onClick={(e) => handleOpenOptions(projecte, e)}
-						ref={selectedProject?.id === projecte.id ? optionsButtonRef : undefined}
+			{projectes.map((projecte) => {
+				const isActive = mainView === MAIN_VIEWS.project && currentProject?.id === projecte.id
+				const isOptionsTarget = selectedProject?.id === projecte.id && optionsOpen
+				return (
+					<div
+						key={projecte.id}
+						className={`flex items-center space-x-2 px-4 py-1 cursor-pointer transition-colors rounded-lg mx-2 group ${
+							isActive || isOptionsTarget ? 'bg-gray-200' : 'hover:bg-gray-200'
+						}`}
+						onClick={() => handleSelectProject(projecte)}
 					>
-						<MoreHoriz className="w-3 h-3 text-gray-400 hover:text-gray-600" fontSize="small" />
-					</button>
-				</div>
-			))}
+						<div className="flex items-center space-x-2 flex-1 min-w-0">
+							<WorkspacesOutlined className="text-gray-500" fontSize="small" />
+							<span className="text-sm text-gray-700 truncate">
+								{projecte.name}
+							</span>
+						</div>
+						<button
+							className={`transition-opacity p-0.5 rounded-sm flex-shrink-0 ${
+								isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+							}`}
+							onClick={(e) => handleOpenOptions(projecte, e)}
+							ref={selectedProject?.id === projecte.id ? optionsButtonRef : undefined}
+						>
+							<MoreHoriz className="w-3 h-3 text-gray-400 hover:text-gray-600" fontSize="small" />
+						</button>
+					</div>
+				)
+			})}
 
 			<ProjectOptionsModal
 				isOpen={optionsOpen}

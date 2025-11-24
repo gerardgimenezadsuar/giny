@@ -4,7 +4,7 @@ import { useAtom, useAtomValue } from 'jotai'
 import { BlurOnOutlined, Storage, WorkspacesOutlined } from "@mui/icons-material"
 import { getEstimatedLoadTime } from "@renderer/func"
 import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
-import { currentConversationAtom, sendUserMessageAtom } from "@renderer/stores/conversations"
+import { currentConversationAtom, sendUserMessageAtom, clearCurrentConversationAtom } from "@renderer/stores/conversations"
 
 import { SendBtn } from "../buttons/SendBtn"
 import { ragEnabledAtom } from '@renderer/stores/app'
@@ -26,6 +26,7 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
     const [, sendUserMessage] = useAtom(sendUserMessageAtom)
     const [enableRag, setEnableRag] = useAtom(ragEnabledAtom)
     const currentConversation = useAtomValue(currentConversationAtom)
+    const [, clearCurrentConversation] = useAtom(clearCurrentConversationAtom)
     const projectsIndex = useAtomValue(projectsIndexAtom)
 
     const [messageText, setMessageText] = useState('')
@@ -48,9 +49,14 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
     }
     
     const handleSendMessage = async () => {
-        if (messageText.trim() && isModelReady) {
+        const trimmedMessage = messageText.trim()
+        if (trimmedMessage && isModelReady) {
             let conversationHandled = false
-            const updatedConversation = await sendUserMessage(messageText.trim(), {
+            if (projectId) {
+                clearCurrentConversation()
+            }
+            setMessageText('')
+            const updatedConversation = await sendUserMessage(trimmedMessage, {
                 projectId,
                 onConversationReady: (conversation) => {
                     conversationHandled = true
@@ -59,7 +65,6 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
                     }
                 }
             })
-            setMessageText('')
             if (!conversationHandled && onSendConversation && updatedConversation) {
                 onSendConversation(updatedConversation)
             }
