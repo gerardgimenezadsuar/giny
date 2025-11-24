@@ -5,11 +5,13 @@ export interface ProjectSummary {
 	name: string
 	createdAt: string
 	updatedAt: string
+	folders?: string[]
 }
 
 export interface Project extends ProjectSummary {}
 
 export const projectsIndexAtom = atom<ProjectSummary[]>([])
+export const currentProjectAtom = atom<ProjectSummary | null>(null)
 export const isLoadingProjectsAtom = atom<boolean>(false)
 export const isSavingProjectAtom = atom<boolean>(false)
 
@@ -33,14 +35,30 @@ export const loadProjectsIndexAtom = atom(
 	}
 )
 
+export const selectProjectAtom = atom(
+	null,
+	async (_get, set, id: string) => {
+		try {
+			const project = await (window as any).projects.load(id)
+			if (project) set(currentProjectAtom, project)
+			return project
+		} catch (error) {
+			console.error('Error loading project:', error)
+			set(currentProjectAtom, null)
+			return null
+		}
+	}
+)
+
 export const createProjectAtom = atom(
 	null,
-	async (get, set, name: string) => {
+	async (get, set, name: string, folders: string[] = []) => {
 		try {
 			set(isSavingProjectAtom, true)
-			const project: Project = await (window as any).projects.create(name)
+			const project: Project = await (window as any).projects.create(name, folders)
 			const currentIndex = get(projectsIndexAtom)
 			set(projectsIndexAtom, [project, ...currentIndex])
+			set(currentProjectAtom, project)
 			return project
 		} catch (error) {
 			console.error('Error creating project:', error)
@@ -62,6 +80,8 @@ export const renameProjectAtom = atom(
 			if (success) {
 				const currentIndex = get(projectsIndexAtom)
 				set(projectsIndexAtom, currentIndex.map(p => p.id === id ? { ...p, name: newName, updatedAt: updated.updatedAt } : p))
+				const current = get(currentProjectAtom)
+				if (current?.id === id) set(currentProjectAtom, updated)
 			}
 			return success
 		} catch (error) {
@@ -79,10 +99,34 @@ export const deleteProjectAtom = atom(
 			if (success) {
 				const currentIndex = get(projectsIndexAtom)
 				set(projectsIndexAtom, currentIndex.filter(p => p.id !== id))
+				const current = get(currentProjectAtom)
+				if (current?.id === id) set(currentProjectAtom, null)
 			}
 			return success
 		} catch (error) {
 			console.error('Error deleting project:', error)
+			return false
+		}
+	}
+)
+
+export const updateProjectFoldersAtom = atom(
+	null,
+	async (get, set, id: string, folders: string[]) => {
+		try {
+			const project: Project | null = await (window as any).projects.load(id)
+			if (!project) return false
+			const updated: Project = { ...project, folders, updatedAt: new Date().toISOString() }
+			const success = await (window as any).projects.save(updated)
+			if (success) {
+				const currentIndex = get(projectsIndexAtom)
+				set(projectsIndexAtom, currentIndex.map(p => p.id === id ? { ...p, folders, updatedAt: updated.updatedAt } : p))
+				const current = get(currentProjectAtom)
+				if (current?.id === id) set(currentProjectAtom, updated)
+			}
+			return success
+		} catch (error) {
+			console.error('Error updating project folders:', error)
 			return false
 		}
 	}

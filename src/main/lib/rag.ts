@@ -43,6 +43,8 @@ const loadRagModule = async () => {
           }
         }
       }
+
+      throw new Error('RAG module not found in packaged paths')
     } else {
       ragModule = require('../../rust-rag')
       return ragModule
@@ -56,7 +58,6 @@ const loadRagModule = async () => {
 }
 
 // TODO: Handle diferents entorns prod vs dev
-
 const getRagEngine = async (): Promise<RagEngine> => {
   if (ragEngine) return ragEngine
 
@@ -103,15 +104,67 @@ export const indexFolder = async (
   return (engine as any).indexFolder(folderPath, apiKey)
 }
 
-// Search and manipulateindexed content
+// Search and manipulate indexed content
+const normalizePath = (p: string): string =>
+  p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+
+const fileMatchesFolders = (filePath: string, folders: string[]): boolean => {
+  if (!folders.length) return true
+  const normalizedFile = normalizePath(filePath)
+  return folders.some((folder) => {
+    const normalizedFolder = normalizePath(folder)
+    return (
+      normalizedFile === normalizedFolder ||
+      normalizedFile.startsWith(`${normalizedFolder}/`)
+    )
+  })
+}
+
 export const searchRag = async (
   query: string,
-  topK: number = 5,
+  topK?: number,
+  folders?: string[],
   providedApiKey?: string
 ): Promise<RagSearchResult[]> => {
   const engine = await getRagEngine()
   const apiKey = await resolveApiKey(providedApiKey)
-  return (engine as any).search(query, apiKey, topK)
+
+  const baseTopK = typeof topK === 'number' && topK > 0 ? topK : 5
+  const needsFiltering = Array.isArray(folders) && folders.length > 0
+
+  const maxFetch = 200
+  let fetchLimit = needsFiltering ? Math.min(maxFetch, baseTopK * 3) : baseTopK
+
+  let filteredResults: RagSearchResult[] = []
+
+  const maxAttempts = needsFiltering ? 6 : 1
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const rawResults: RagSearchResult[] = await (engine as any).search(
+      query,
+      apiKey,
+      fetchLimit
+    )
+
+    if (!needsFiltering) {
+      return rawResults.slice(0, baseTopK)
+    }
+
+    filteredResults = rawResults.filter((result) =>
+      fileMatchesFolders(result.filePath, folders)
+    )
+
+    if (
+      filteredResults.length >= baseTopK ||
+      fetchLimit >= maxFetch ||
+      rawResults.length < fetchLimit
+    ) {
+      return filteredResults.slice(0, baseTopK)
+    }
+
+    fetchLimit = Math.min(maxFetch, fetchLimit * 2)
+  }
+
+  return filteredResults.slice(0, baseTopK)
 }
 
 export const getRagStats = async (): Promise<RagStats> => {

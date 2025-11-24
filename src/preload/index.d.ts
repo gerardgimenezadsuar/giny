@@ -22,7 +22,7 @@ export interface IElectronAPI {
     getLoadedModels: () => Promise<string[]>
   }
   conversations: {
-    create: (title: string, modelId: string) => Promise<Conversation>
+    create: (title: string, modelId: string, projectId?: string) => Promise<Conversation>
     load: (id: string) => Promise<Conversation | null>
     save: (conversation: Conversation) => Promise<boolean>
     addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Promise<Conversation | null>
@@ -33,20 +33,11 @@ export interface IElectronAPI {
   toolActivity: {
     subscribe: (listener: (payload: any) => void) => () => void
   }
-  conversations: {
-    create: (title: string) => Promise<Conversation>
-    load: (id: string) => Promise<Conversation | null>
-    save: (conversation: Conversation) => Promise<boolean>
-    addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Promise<Conversation | null>
-    delete: (id: string) => Promise<boolean>
-    loadIndex: () => Promise<ConversationSummary[]>
-    test: () => Promise<{ success: boolean; message?: string; error?: string }>
-  }
   rag: {
     isAvailable: () => Promise<boolean>
     selectFolders: () => Promise<string[]>
     indexFolder: (folderPath: string) => Promise<RagIndexResult>
-    search: (query: string, topK?: number) => Promise<RagSearchResult[]>
+    search: (query: string, topK?: number, folders?: string[]) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
     listFiles: () => Promise<RagFileInfo[]>

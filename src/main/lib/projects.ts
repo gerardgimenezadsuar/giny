@@ -1,10 +1,12 @@
 import { readJsonFile, writeJsonFile, getProjectsIndexPath } from './fileSystem'
 
+
 export interface ProjectSummary {
 	id: string
 	name: string
 	createdAt: string
 	updatedAt: string
+	folders?: string[]
 }
 
 interface ProjectsIndex {
@@ -25,10 +27,10 @@ export const loadProjectsIndex = async (): Promise<ProjectSummary[]> => {
 	}
 }
 
-export const createProject = async (name: string): Promise<ProjectSummary> => {
+export const createProject = async (name: string, folders: string[] = []): Promise<ProjectSummary> => {
 	const id = generateProjectId()
 	const now = new Date().toISOString()
-	const project: ProjectSummary = { id, name, createdAt: now, updatedAt: now }
+	const project: ProjectSummary = { id, name, createdAt: now, updatedAt: now, folders }
 	await addProjectToIndex(project)
 	return project
 }

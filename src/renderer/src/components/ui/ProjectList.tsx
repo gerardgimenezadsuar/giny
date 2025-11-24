@@ -1,23 +1,27 @@
-import { MoreHoriz } from '@mui/icons-material'
 import { useCallback, useRef, useState } from 'react'
-import { useAtomValue } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
+
+import { MoreHoriz } from '@mui/icons-material'
+import { mainViewAtom } from '@/stores/app'
+import { projectsIndexAtom, selectProjectAtom } from '@renderer/stores/projects'
+
 import { NewProjectButton } from '../buttons/NewProjectButton'
 import { ProjectOptionsModal, CreateProjectModal } from '../modals'
-import { projectsIndexAtom } from '../../stores/projects'
 
 type ProjectSummary = { id: string; name: string }
 
 export const ProjectList = () => {
+
 	const projectes = useAtomValue(projectsIndexAtom)
+	const [, setMainView] = useAtom(mainViewAtom)
+	const [, selectProject] = useAtom(selectProjectAtom)
 	const [optionsOpen, setOptionsOpen] = useState(false)
 	const [selectedProject, setSelectedProject] = useState<ProjectSummary | null>(null)
 	const optionsButtonRef = useRef<HTMLButtonElement>(null)
 
 	const [createOpen, setCreateOpen] = useState(false)
-	const createAnchorRef = useRef<HTMLButtonElement | null>(null)
 
-	const handleOpenCreate = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-		createAnchorRef.current = e.currentTarget
+	const handleOpenCreate = useCallback(() => {
 		setCreateOpen(true)
 	}, [])
 
@@ -33,6 +37,10 @@ export const ProjectList = () => {
 		setSelectedProject(null)
 	}
 
+	const handleSelectProject = async (project: ProjectSummary) => {
+		await selectProject(project.id)
+		setMainView('project' as any)
+	}
 	if (projectes.length === 0) {
 		return (
 			<div className="px-4 py-8 text-center">
@@ -52,6 +60,7 @@ export const ProjectList = () => {
 					className={`flex items-center space-x-2 px-4 py-1 hover:bg-gray-200 cursor-pointer transition-colors rounded-lg mx-2 group ${
 						selectedProject?.id === projecte.id && optionsOpen ? 'bg-gray-200' : ''
 					}`}
+					onClick={() => handleSelectProject(projecte)}
 				>
 					<div className="flex items-center space-x-1 flex-1 min-w-0">
 						<span className="text-sm text-gray-700 truncate">
@@ -78,7 +87,6 @@ export const ProjectList = () => {
 			<CreateProjectModal
 				isOpen={createOpen}
 				onClose={() => setCreateOpen(false)}
-				anchorElement={createAnchorRef.current}
 			/>
 		</>
 	)
