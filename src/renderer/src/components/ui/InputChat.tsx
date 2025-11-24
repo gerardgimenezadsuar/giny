@@ -12,9 +12,12 @@ import { ragEnabledAtom } from '@renderer/stores/app'
 
 interface InputChatProps {
     variant?: 'default' | 'centered'
+    placeholder?: string
+    projectId?: string
+    onSendConversation?: (conversation: any | null) => void
 }
 
-export const InputChat = ({ variant = 'default' }: InputChatProps) => {
+export const InputChat = ({ variant = 'default', placeholder, projectId, onSendConversation }: InputChatProps) => {
 
     const [selectedModel] = useAtom(selectedModelAtom)
     const [isLoadingModel] = useAtom(isLoadingModelAtom)
@@ -30,13 +33,25 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
     const getPlaceholder = () => {
         if (!selectedModel) return "Selecciona un model per començar..."
         if (isLoadingModel) return "Carregant model..."
-        return "Escriu la teva pregunta..."
+        return placeholder || "Escriu la teva pregunta..."
     }
     
-    const handleSendMessage = () => {
+    const handleSendMessage = async () => {
         if (messageText.trim() && isModelReady) {
-            sendUserMessage(messageText.trim())
+            let conversationHandled = false
+            const updatedConversation = await sendUserMessage(messageText.trim(), {
+                projectId,
+                onConversationReady: (conversation) => {
+                    conversationHandled = true
+                    if (onSendConversation) {
+                        onSendConversation(conversation)
+                    }
+                }
+            })
             setMessageText('')
+            if (!conversationHandled && onSendConversation && updatedConversation) {
+                onSendConversation(updatedConversation)
+            }
         }
     }
     
@@ -113,7 +128,6 @@ export const InputChat = ({ variant = 'default' }: InputChatProps) => {
                 
                 {/* right icons */}
                 <div className="absolute right-6 top-4 flex items-center space-x-3">
-                    {/* future buttons */}
                     <SendBtn onClick={handleSendMessage} disabled={!messageText.trim() || !isModelReady} />
                 </div>
             </div>

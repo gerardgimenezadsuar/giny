@@ -30,7 +30,7 @@ export interface IElectronAPI {
     onDownloadProgress: (callback: (progress: ModelDownloadProgress) => void) => () => void
   }
   conversations: {
-    create: (title: string, modelId: string) => Promise<Conversation>
+    create: (title: string, modelId: string, projectId?: string) => Promise<Conversation>
     load: (id: string) => Promise<Conversation | null>
     save: (conversation: Conversation) => Promise<boolean>
     addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Promise<Conversation | null>
@@ -45,7 +45,7 @@ export interface IElectronAPI {
     isAvailable: () => Promise<boolean>
     selectFolders: () => Promise<string[]>
     indexFolder: (folderPath: string) => Promise<RagIndexResult>
-    search: (query: string, topK?: number) => Promise<RagSearchResult[]>
+    search: (query: string, topK?: number, folders?: string[]) => Promise<RagSearchResult[]>
     getStats: () => Promise<RagStats>
     clear: () => Promise<void>
     listFiles: () => Promise<RagFileInfo[]>

@@ -15,7 +15,8 @@ const generateConversationId = (): string => {
 
 export const createConversation = async (
     title: string, 
-    modelId: string
+    modelId: string,
+    projectId?: string
 ): Promise<Conversation> => {
     try {
         const id = generateConversationId()
@@ -28,10 +29,10 @@ export const createConversation = async (
             modelId,
             createdAt: now,
             updatedAt: now,
-            isPinned: false
+            isPinned: false,
+            projectId
         }
         
-        // save conversation file
         const conversationPath = getConversationPath(id)
         await writeJsonFile(conversationPath, conversation)
         // update index
@@ -162,7 +163,8 @@ const addConversationToIndex = async (conversation: Conversation): Promise<void>
             modelId: conversation.modelId,
             createdAt: conversation.createdAt,
             updatedAt: conversation.updatedAt,
-            isPinned: conversation.isPinned
+            isPinned: conversation.isPinned,
+            projectId: conversation.projectId
         }
         
         index.conversations.unshift(summary) // add to beginning
@@ -200,7 +202,8 @@ const updateConversationInIndex = async (conversation: Conversation): Promise<vo
                 modelId: conversation.modelId,
                 createdAt: conversation.createdAt,
                 updatedAt: conversation.updatedAt,
-                isPinned: conversation.isPinned
+                isPinned: conversation.isPinned,
+                projectId: conversation.projectId
             }
             
             // find and update existing conversation

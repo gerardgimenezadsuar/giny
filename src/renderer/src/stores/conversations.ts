@@ -2,6 +2,7 @@ import { atom } from 'jotai'
 import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
 import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
 import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from './models'
+import { projectsIndexAtom } from './projects'
 import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
 import { selectedCitationAtom } from './rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
@@ -45,10 +46,10 @@ export const loadConversationsIndexAtom = atom(
 
 export const createConversationAtom = atom(
     null,
-    async (get, set, title: string, modelId: string) => {
+    async (get, set, title: string, modelId: string, projectId?: string) => {
         try {
             set(isSavingConversationAtom, true)
-            const newConversation = await window.conversations.create(title, modelId)
+            const newConversation = await (window as any).conversations.create(title, modelId, projectId)
             
             // update conversations index
             const currentIndex = get(conversationsIndexAtom)
@@ -60,7 +61,8 @@ export const createConversationAtom = atom(
                 modelId: newConversation.modelId,
                 createdAt: newConversation.createdAt,
                 updatedAt: newConversation.updatedAt,
-                isPinned: newConversation.isPinned
+                isPinned: newConversation.isPinned,
+                projectId: newConversation.projectId
             }
         
             set(conversationsIndexAtom, [newSummary, ...currentIndex])
@@ -286,9 +288,14 @@ export const pinConversationAtom = atom(
     }
 )
 
+type SendMessageOptions = {
+    projectId?: string
+    onConversationReady?: (conversation: Conversation) => void
+}
+
 export const sendUserMessageAtom = atom(
     null,
-    async (get, set, messageContent: string) => {
+    async (get, set, messageContent: string, options?: SendMessageOptions) => {
         try {
             let currentConversation = get(currentConversationAtom)
             const selectedModel = get(selectedModelAtom)
@@ -299,8 +306,28 @@ export const sendUserMessageAtom = atom(
                 return null
             }
             if (!currentConversation) {
-                currentConversation = await set(createConversationAtom, messageContent, selectedModel.id)
+                currentConversation = await set(
+                    createConversationAtom,
+                    messageContent,
+                    selectedModel.id,
+                    options?.projectId
+                )
             }
+            if (!currentConversation) {
+                console.error('Failed to create or load conversation')
+                return null
+            }
+            if (options?.onConversationReady) {
+                options.onConversationReady(currentConversation)
+            }
+
+            const projectsIndex = get(projectsIndexAtom)
+            const projectFolders = (() => {
+                const projectId = currentConversation.projectId ?? options?.projectId
+                if (!projectId) return []
+                const project = projectsIndex.find(p => p.id === projectId)
+                return project?.folders ?? []
+            })()
             
             const userMessage = {
                 role: 'user' as const,
@@ -314,7 +341,7 @@ export const sendUserMessageAtom = atom(
             
             if (updatedConversation) {
                 try {
-                    // Optional RAG augmentation
+                    // optional RAG augmentation
                     let finalPrompt = messageContent
                     let lastRagResults: RagSearchResult[] | null = null
                     if (ragEnabled) {
@@ -331,7 +358,8 @@ export const sendUserMessageAtom = atom(
                                 } catch (e) {
                                     console.error('Error loading ragTopK from settings:', e)
                                 }
-                                const results = await window.rag.search(messageContent, k)
+                                const foldersForSearch = projectFolders.length > 0 ? projectFolders : undefined
+                                const results = await window.rag.search(messageContent, k, foldersForSearch)
                                 lastRagResults = results
                                 const toBaseName = (p: string) => p.split(/[\\\/]/).pop() || p
                                 set(pushAgentStepAtom, { type: 'rag', message: `S'han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath), fileInfos: results.map((r: any) => ({ name: toBaseName(r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })) } })

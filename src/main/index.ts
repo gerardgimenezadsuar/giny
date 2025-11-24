@@ -12,6 +12,12 @@ import {
     getAvailableModels, 
     initializeDirectories, 
     initializeConversationsIndex,
+    initializeProjectsIndex,
+    createProject,
+    loadProject,
+    saveProject,
+    deleteProject,
+    loadProjectsIndex,
     createConversation, 
     loadConversation, 
     saveConversation, 
@@ -94,6 +100,7 @@ app.whenReady().then(async () => {
   try {
     await initializeDirectories()
     await initializeConversationsIndex()
+    await initializeProjectsIndex()
     console.log('File system initialized successfully')
   } catch (error) {
     console.error('Failed to initialize file system:', error)
@@ -143,8 +150,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('models:cancelDownload', () => cancelModelDownload())
 
   // Conversations event handlers
-  ipcMain.handle('createConversation', (_, title: string, modelId: string) => 
-    createConversation(title, modelId)
+  ipcMain.handle('createConversation', (_, title: string, modelId: string, projectId?: string) => 
+    createConversation(title, modelId, projectId)
   )
   ipcMain.handle('loadConversation', (_, id: string) => loadConversation(id))
   ipcMain.handle('saveConversation', (_, conversation) => saveConversation(conversation))
@@ -154,14 +161,21 @@ app.whenReady().then(async () => {
   ipcMain.handle('deleteConversation', (_, id: string) => deleteConversation(id))
   ipcMain.handle('loadConversationsIndex', () => loadConversationsIndex())
 
+  // Projects event handlers
+  ipcMain.handle('projects:create', (_evt, name: string, folders?: string[]) => createProject(name, folders || []))
+  ipcMain.handle('projects:load', (_evt, id: string) => loadProject(id))
+  ipcMain.handle('projects:save', (_evt, project) => saveProject(project))
+  ipcMain.handle('projects:delete', (_evt, id: string) => deleteProject(id))
+  ipcMain.handle('projects:loadIndex', () => loadProjectsIndex())
+
   // RAG event handlers
   ipcMain.handle('rag:isAvailable', () => isRagAvailable())
   ipcMain.handle('rag:indexFolder', (_, folderPath: string) =>
     indexFolder(folderPath)
   )
   ipcMain.handle('rag:selectFolders', async () => selectFolders())
-  ipcMain.handle('rag:search', (_, query: string, topK?: number) =>
-    searchRag(query, topK)
+  ipcMain.handle('rag:search', (_, query: string, topK?: number, folders?: string[]) =>
+    searchRag(query, topK, folders)
   )
   ipcMain.handle('rag:getStats', () => getRagStats())
   ipcMain.handle('rag:clear', () => clearRag())

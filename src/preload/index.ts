@@ -51,7 +51,7 @@ try {
     },
   })
   contextBridge.exposeInMainWorld('conversations', {
-    create: (title: string, modelId: string) => ipcRenderer.invoke('createConversation', title, modelId),
+    create: (title: string, modelId: string, projectId?: string) => ipcRenderer.invoke('createConversation', title, modelId, projectId),
     load: (id: string) => ipcRenderer.invoke('loadConversation', id),
     save: (conversation: Conversation) => ipcRenderer.invoke('saveConversation', conversation),
     addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => 
@@ -59,13 +59,20 @@ try {
     delete: (id: string) => ipcRenderer.invoke('deleteConversation', id),
     loadIndex: () => ipcRenderer.invoke('loadConversationsIndex'),
   })
+  contextBridge.exposeInMainWorld('projects', {
+    create: (name: string, folders?: string[]) => ipcRenderer.invoke('projects:create', name, folders),
+    load: (id: string) => ipcRenderer.invoke('projects:load', id),
+    save: (project: any) => ipcRenderer.invoke('projects:save', project),
+    delete: (id: string) => ipcRenderer.invoke('projects:delete', id),
+    loadIndex: () => ipcRenderer.invoke('projects:loadIndex'),
+  })
   contextBridge.exposeInMainWorld('rag', {
     isAvailable: () => ipcRenderer.invoke('rag:isAvailable'),
     selectFolders: () => ipcRenderer.invoke('rag:selectFolders'),
     indexFolder: (folderPath: string) =>
       ipcRenderer.invoke('rag:indexFolder', folderPath),
-    search: (query: string, topK?: number) =>
-      ipcRenderer.invoke('rag:search', query, topK),
+    search: (query: string, topK?: number, folders?: string[]) =>
+      ipcRenderer.invoke('rag:search', query, topK, folders),
     getStats: () => ipcRenderer.invoke('rag:getStats'),
     clear: () => ipcRenderer.invoke('rag:clear'),
     listFiles: () => ipcRenderer.invoke('rag:listFiles'),

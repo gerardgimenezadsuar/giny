@@ -70,6 +70,7 @@ export interface Conversation {
     createdAt: string
     updatedAt: string
     isPinned?: boolean
+    projectId?: string
 }
 
 export interface ConversationSummary {
@@ -81,6 +82,7 @@ export interface ConversationSummary {
     createdAt: string
     updatedAt: string
     isPinned?: boolean
+    projectId?: string
 }
 
 export interface ConversationIndex {

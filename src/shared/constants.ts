@@ -29,6 +29,7 @@ export const MAX_RAG_TOP_K = 7
 export const MAIN_VIEWS = {
     main: 'main',
     settings: 'settings',
+    project: 'project',
 }
 
 // UI layout
