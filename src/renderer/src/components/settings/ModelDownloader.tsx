@@ -207,7 +207,7 @@ export const ModelDownloader = () => {
                 </div>
             </div>
 
-            <div className="mt-6 border-t border-gray-200 pt-4">
+            <div className="mt-6">
                 <button
                     type="button"
                     onClick={() => setAdvancedOpen((v) => !v)}
