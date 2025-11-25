@@ -41,7 +41,7 @@ export const ProjectList = () => {
 
 	const handleSelectProject = async (project: ProjectSummary) => {
 		await selectProject(project.id)
-		setMainView('project' as any)
+		setMainView(MAIN_VIEWS.project)
 	}
 	if (projectes.length === 0) {
 		return (

@@ -39,7 +39,7 @@ export const ProjectScreen = () => {
 								projectId={project.id}
 								onSendConversation={(conversation) => {
 									if (conversation) {
-										setMainView(MAIN_VIEWS.main as any)
+										setMainView(MAIN_VIEWS.main)
 									}
 								}}
 							/>

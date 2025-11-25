@@ -95,7 +95,7 @@ export const ProjectConversations = ({ projectId }: ProjectConversationsProps) =
                   type="button"
                   onClick={async () => {
                     await loadConversation(summary.id)
-                    setMainView(MAIN_VIEWS.main as any)
+                    setMainView(MAIN_VIEWS.main)
                   }}
                   className="flex-1 text-left min-w-0 overflow-hidden"
                 >

@@ -28,7 +28,7 @@ const renderActivePanel = (tabId: TabId) => {
 
 export const SettingsInterface = () => {
 
-    const [activeTab, setActiveTab] = useAtom<TabId>(settingsActiveTabAtom as any)
+    const [activeTab, setActiveTab] = useAtom(settingsActiveTabAtom)
 
     return (
         <div className="flex h-full bg-gray-50">
