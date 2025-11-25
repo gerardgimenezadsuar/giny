@@ -9,7 +9,7 @@ import { CheckCircleOutline } from '@mui/icons-material'
 
 import { InfoToast } from '../ui'
 import { notify } from '@renderer/hooks/useNotification'
-import { useRagStats } from '@/hooks/useRagStats'
+import { useRagStats } from '@renderer/hooks/useRagStats'
  
 
 export const IndexerStats = () => {

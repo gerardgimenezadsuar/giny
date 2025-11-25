@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FolderOpen } from '@mui/icons-material'
-import { useClickOutside } from '../../hooks/useClickOutside'
+import { useClickOutside } from '@renderer/hooks/useClickOutside'
+import { getFolderShortPath, getLastFolder } from '@renderer/func'
 
 interface FolderPickerProps {
 	availableFolders: string[]
@@ -31,20 +32,6 @@ export const FolderPicker = ({
 		() => availableFolders.filter(folder => !selectedFolders.includes(folder)),
 		[availableFolders, selectedFolders]
 	)
-
-	const getFolderName = useCallback((folder: string) => {
-		const parts = folder.split(/[\\/]/).filter(Boolean)
-		return parts[parts.length - 1] || folder
-	}, [])
-
-	const getFolderShortPath = useCallback((folder: string) => {
-		const parts = folder.split(/[\\/]/).filter(Boolean)
-		if (parts.length <= 1) return ''
-		const parents = parts.slice(Math.max(0, parts.length - 3), parts.length - 1)
-		if (parents.length === 0) return ''
-		const short = parents.join(' / ')
-		return (parts.length > parents.length + 1 ? '.../' : '') + short
-	}, [])
 
 	const dropdownPositionClasses =
 		placement === 'top'
@@ -86,7 +73,7 @@ export const FolderPicker = ({
 										title={folder}
 									>
 										<span className="block truncate font-medium">
-											{getFolderName(folder)}
+											{getLastFolder(folder)}
 										</span>
 										{getFolderShortPath(folder) && (
 											<span className="block truncate text-[11px] text-gray-500">

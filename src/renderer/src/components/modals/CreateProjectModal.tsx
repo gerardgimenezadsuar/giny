@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
-import { useClickOutside } from '../../hooks/useClickOutside'
-import { createProjectAtom } from '../../stores/projects'
-import { useRagStats } from '../../hooks/useRagStats'
-import { FolderPicker } from '../folders/FolderPicker'
+import { useClickOutside } from '@renderer/hooks/useClickOutside'
+import { createProjectAtom } from '@renderer/stores/projects'
+import { useRagStats } from '@renderer/hooks/useRagStats'
+import { FolderPicker } from '@renderer/components/folders/FolderPicker'
+import { getLastFolder } from '@renderer/func'
+
 
 interface CreateProjectModalProps {
 	isOpen: boolean
@@ -76,7 +78,7 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 							<div className="flex flex-wrap gap-2">
 								{selectedFolders.map((f) => (
 									<span key={f} className="inline-flex items-center gap-2 px-2 py-1 text-xs rounded-full bg-gray-100 border border-gray-200 text-gray-700">
-										{f.split(/[\\\/]/).pop() || f}
+										{getLastFolder(f)}
 										<button onClick={() => removeFolder(f)} className="text-gray-400 hover:text-gray-600">
 											&times;
 										</button>

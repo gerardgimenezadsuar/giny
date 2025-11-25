@@ -54,3 +54,15 @@ export const getLastFolder = (dirPath: string): string => {
         .filter(Boolean)
     return parts.length ? parts[parts.length - 1] : dirPath
 }
+
+// shorter ui path for parent folders: "C:/Users/Documents/Projects/x" -> ".../Documents / Projects"
+export const getFolderShortPath = (folderPath: string): string => {
+    if (!folderPath) return ''
+    const parts = folderPath.split(/[\\/]/).filter(Boolean)
+    if (parts.length <= 1) return ''
+    const parents = parts.slice(Math.max(0, parts.length - 3), parts.length - 1)
+    if (parents.length === 0) return ''
+    const short = parents.join(' / ')
+    const hasMoreLevels = parts.length > parents.length + 1
+    return (hasMoreLevels ? '.../' : '') + short
+}
