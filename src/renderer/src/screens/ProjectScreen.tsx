@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { MAIN_VIEWS } from '@shared/constants'
 import { MoreHoriz } from '@mui/icons-material'
 import { mainViewAtom } from '@/stores/app'
-import { fetchRagStatsAtom, ragStatsAtom } from '@/stores/rag'
 import { conversationsIndexAtom, loadConversationAtom } from '@/stores/conversations'
 import { currentProjectAtom, updateProjectFoldersAtom } from '@/stores/projects'
 import type { ConversationSummary } from '@shared/types'
@@ -14,6 +13,7 @@ import { InputChat } from '@/components'
 import { FolderListItem } from '@/components/folders/FolderListItem'
 import { FolderPicker } from '@/components/folders/FolderPicker'
 import { ChatOptionsModal } from '@/components/modals'
+import { useRagStats } from '@/hooks/useRagStats'
 
 
 export const ProjectScreen = () => {
@@ -24,16 +24,12 @@ export const ProjectScreen = () => {
 	const [, loadConversation] = useAtom(loadConversationAtom)
 	const [, setMainView] = useAtom(mainViewAtom)
 
-	const [ , fetchRagStats ] = useAtom(fetchRagStatsAtom as any)
-	const [ ragStats ] = useAtom(ragStatsAtom as any)
+	const { indexedFolders } = useRagStats()
 
 	const [chatOptionsOpen, setChatOptionsOpen] = useState(false)
 	const [conversationForOptions, setConversationForOptions] = useState<ConversationSummary | null>(null)
 	const [optionsAnchorEl, setOptionsAnchorEl] = useState<HTMLElement | null>(null)
 
-	useEffect(() => { fetchRagStats() }, [fetchRagStats])
-
-	const availableFolders: string[] = useMemo(() => (ragStats && (ragStats as any).indexedFolders) || [], [ragStats])
 	const projectFolders = project?.folders || []
 
 	const projectConversations = useMemo(
@@ -180,7 +176,7 @@ export const ProjectScreen = () => {
 								</div>
 
 								<FolderPicker
-									availableFolders={availableFolders}
+									availableFolders={indexedFolders}
 									selectedFolders={projectFolders}
 									onAddFolder={addFolder}
 									placement="top"

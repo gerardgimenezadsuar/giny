@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { createProjectAtom } from '../../stores/projects'
-import { fetchRagStatsAtom, ragStatsAtom } from '../../stores/rag'
+import { useRagStats } from '../../hooks/useRagStats'
 import { FolderPicker } from '../folders/FolderPicker'
 
 interface CreateProjectModalProps {
@@ -17,17 +17,10 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 	const [selectedFolders, setSelectedFolders] = useState<string[]>([])
 
 	const [, createProject] = useAtom(createProjectAtom)
-	const [ , fetchRagStats ] = useAtom(fetchRagStatsAtom as any)
-	const [ ragStats ] = useAtom(ragStatsAtom as any)
+	const { indexedFolders } = useRagStats()
 
 	const modalRef = useRef<HTMLDivElement>(null)
 	useClickOutside(modalRef, isOpen, onClose)
-
-	useEffect(() => {
-		fetchRagStats()
-	}, [fetchRagStats])
-
-	const availableFolders = useMemo(() => (ragStats && (ragStats as any).indexedFolders) || [], [ragStats])
 
 	const addFolder = (folder: string) => {
 		if (!selectedFolders.includes(folder)) {
@@ -96,7 +89,7 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 
 							<div className="relative">
 								<FolderPicker
-									availableFolders={availableFolders}
+									availableFolders={indexedFolders}
 									selectedFolders={selectedFolders}
 									onAddFolder={addFolder}
 									closeOnSelect={false}

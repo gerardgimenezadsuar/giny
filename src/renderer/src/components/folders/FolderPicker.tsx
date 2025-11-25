@@ -6,13 +6,9 @@ interface FolderPickerProps {
 	availableFolders: string[]
 	selectedFolders: string[]
 	onAddFolder: (folder: string) => void
-	/** Clases extra para el botón principal (se añaden a las por defecto) */
-	buttonClassName?: string
-	/** Clases de ancho para el dropdown (por defecto w-64) */
+	buttonClassName?: string	
 	dropdownWidthClassName?: string
-	/** Posición del dropdown relativa al botón */
 	placement?: 'top' | 'bottom'
-	/** Si se debe cerrar el desplegable al seleccionar una carpeta (por defecto true) */
 	closeOnSelect?: boolean
 }
 
@@ -44,7 +40,6 @@ export const FolderPicker = ({
 	const getFolderShortPath = useCallback((folder: string) => {
 		const parts = folder.split(/[\\/]/).filter(Boolean)
 		if (parts.length <= 1) return ''
-		// últimas 2 carpetes pare abans del nom de la carpeta
 		const parents = parts.slice(Math.max(0, parts.length - 3), parts.length - 1)
 		if (parents.length === 0) return ''
 		const short = parents.join(' / ')
@@ -108,5 +103,3 @@ export const FolderPicker = ({
 		</div>
 	)
 }
-
-

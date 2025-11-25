@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { Delete, Folder, InsertDriveFile, ExpandMore } from '@mui/icons-material'
-import { fetchRagFilesAtom, ragErrorAtom, ragFilesAtom, ragLoadingAtom, ragStatsAtom } from '@/stores/rag'
+import { fetchRagFilesAtom, ragErrorAtom, ragFilesAtom, ragLoadingAtom } from '@/stores/rag'
 import { splitPathFromFileName } from '@renderer/func'
+import { useRagStats } from '@renderer/hooks/useRagStats'
 import { FolderListItem } from '@/components/folders/FolderListItem'
 
 
@@ -16,7 +17,7 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 	const files = useAtomValue(ragFilesAtom)
 	const loading = useAtomValue(ragLoadingAtom)
 	const error = useAtomValue(ragErrorAtom)
-	const stats = useAtomValue(ragStatsAtom as any)
+	const { indexedFolders } = useRagStats()
 	const [, fetchFiles] = useAtom(fetchRagFilesAtom)
 
 	const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({})
@@ -84,19 +85,14 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 		return map
 	}, [files])
 
-	const indexedRoots: string[] = useMemo(
-		() => (stats && (stats as any).indexedFolders) || [],
-		[stats]
-	)
-
 	// render filtered folder list grouped by indexed root folders
 	const folderEntries = useMemo(() => {
 		// TODO: Refactor as external function
 		const findParentRoot = (dir: string): string => {
-			if (!indexedRoots || indexedRoots.length === 0) return dir
+			if (!indexedFolders || indexedFolders.length === 0) return dir
 
 			let bestMatch: string | null = null
-			for (const root of indexedRoots) {
+			for (const root of indexedFolders) {
 				if (
 					dir === root ||
 					dir.startsWith(
@@ -142,7 +138,7 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 		const nonEmpty = result.filter(e => e.files.length > 0)
 		nonEmpty.sort((a, b) => a.dir.localeCompare(b.dir, undefined))
 		return nonEmpty
-	}, [filesByFolder, trimmedQuery, indexedRoots])
+	}, [filesByFolder, trimmedQuery, indexedFolders])
 
 	useEffect(() => {
 		if (trimmedQuery) {
