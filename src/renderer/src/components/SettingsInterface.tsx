@@ -30,8 +30,9 @@ export const SettingsInterface = () => {
     
     return (
         <div className="flex h-full bg-gray-50">
-            <div className="flex-1">
-                <div className="px-6 pt-6">
+            <div className="flex-1 flex flex-col h-full">
+                {/* Cabecera fija con título y tabs */}
+                <div className="px-6 pt-6 pb-2">
                     <h1 className="text-lg font-semibold text-gray-900">Configuració</h1>
                     <div className="mt-3 mb-2 flex gap-4">
                         {TABS.map(tab => {
@@ -51,7 +52,8 @@ export const SettingsInterface = () => {
                     </div>
                 </div>
 
-                <div className="px-6 py-4">
+                {/* Contenido desplazable, manteniendo el mismo fons */}
+                <div className="px-6 pb-6 pt-2 flex-1 overflow-y-auto">
                     <div
                         id={`settings-panel-${activeTab}`}
                         role="tabpanel"

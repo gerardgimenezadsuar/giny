@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { MAIN_VIEWS } from '@shared/constants'
-import { FolderOpen, MoreHoriz } from '@mui/icons-material'
+import { MoreHoriz } from '@mui/icons-material'
 import { mainViewAtom } from '@/stores/app'
 import { fetchRagStatsAtom, ragStatsAtom } from '@/stores/rag'
 import { conversationsIndexAtom, loadConversationAtom } from '@/stores/conversations'
@@ -12,6 +12,7 @@ import type { ConversationSummary } from '@shared/types'
 
 import { InputChat } from '@/components'
 import { FolderListItem } from '@/components/folders/FolderListItem'
+import { FolderPicker } from '@/components/folders/FolderPicker'
 import { ChatOptionsModal } from '@/components/modals'
 
 
@@ -26,7 +27,6 @@ export const ProjectScreen = () => {
 	const [ , fetchRagStats ] = useAtom(fetchRagStatsAtom as any)
 	const [ ragStats ] = useAtom(ragStatsAtom as any)
 
-	const [pickerOpen, setPickerOpen] = useState(false)
 	const [chatOptionsOpen, setChatOptionsOpen] = useState(false)
 	const [conversationForOptions, setConversationForOptions] = useState<ConversationSummary | null>(null)
 	const [optionsAnchorEl, setOptionsAnchorEl] = useState<HTMLElement | null>(null)
@@ -133,7 +133,7 @@ export const ProjectScreen = () => {
 														{summary.title}
 													</span>
 													{summary.lastMessage && (
-														<p className="mt-1 text-xs text-gray-500 line-clamp-2">
+														<p className="mt-1 text-xs text-gray-500 line-clamp-1">
 															{summary.lastMessage}
 														</p>
 													)}
@@ -179,39 +179,13 @@ export const ProjectScreen = () => {
 									))}
 								</div>
 
-								<div className="relative">
-									<button
-										type="button"
-										onClick={() => setPickerOpen(o => !o)}
-										className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-xl border border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-colors"
-									>
-										<FolderOpen className="text-gray-500" fontSize="small" />
-										<span className="text-gray-700">Afegir carpetes</span>
-									</button>
-									{pickerOpen && (
-										<div className="absolute z-10 mt-2 w-full max-h-56 overflow-auto bg-white border border-gray-200 rounded-xl shadow-lg">
-											{availableFolders.length === 0 ? (
-												<div className="px-3 py-2 text-sm text-gray-500">No hi ha carpetes indexades</div>
-											) : (
-												availableFolders.map((folder) => {
-													const isSelected = projectFolders.includes(folder)
-													return (
-														<button
-															key={folder}
-															type="button"
-															onClick={() => { !isSelected && addFolder(folder) }}
-															disabled={isSelected}
-															className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 ${isSelected ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700'}`}
-														>
-															<span className="truncate">{folder}</span>
-															{isSelected && <span className="text-xs">Afegida</span>}
-														</button>
-													)
-												})
-											)}
-										</div>
-									)}
-								</div>
+								<FolderPicker
+									availableFolders={availableFolders}
+									selectedFolders={projectFolders}
+									onAddFolder={addFolder}
+									placement="top"
+									buttonClassName="w-full rounded-xl"
+								/>
 							</div>
 						</section>
 					</div>
