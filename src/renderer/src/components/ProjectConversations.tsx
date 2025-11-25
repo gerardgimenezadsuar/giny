@@ -1,13 +1,14 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
-import { MoreHoriz } from '@mui/icons-material'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtom } from 'jotai'
 
+import { MoreHoriz } from '@mui/icons-material'
 import { MAIN_VIEWS } from '@shared/constants'
 import type { ConversationSummary } from '@shared/types'
-import { conversationsIndexAtom, loadConversationAtom } from '@renderer/stores/conversations'
-import { mainViewAtom } from '@renderer/stores/app'
-import { ChatOptionsModal } from '@renderer/components/modals'
+
+import { conversationsIndexAtom, loadConversationAtom } from '@/stores/conversations'
+import { mainViewAtom } from '@/stores/app'
+import { ChatOptionsModal } from '@/components/modals'
 
 
 interface ProjectConversationsProps {

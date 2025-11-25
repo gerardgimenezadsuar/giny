@@ -1,12 +1,28 @@
 import { useAtom, useAtomValue } from "jotai"
-import { ragFilesAtom, selectedCitationAtom } from "@renderer/stores/rag"
-import { ContentCopy, InsertDriveFile, Search } from "@mui/icons-material"
+
+import { ContentCopy, Search } from "@mui/icons-material"
+import { ragFilesAtom, selectedCitationAtom } from "@/stores/rag"
+import { getLastFolder } from "@renderer/func"
 
 
 export const FragmentViewer = () => {
 
     const [selectedCitation] = useAtom(selectedCitationAtom)
 	const ragFiles = useAtomValue(ragFilesAtom)
+
+	const handleCopyContent = async () => {
+		try {
+			await navigator.clipboard.writeText(selectedCitation?.content || '')
+		} catch {}
+	}
+
+	const handleOpenFile = async () => {
+		try {
+			const name = selectedCitation?.name || ''
+			const match = (ragFiles || []).find(f => getLastFolder(f.path) === name)
+			if (match) await window.files.openPath(match.path)
+		} catch {}
+	}
 
     if (!selectedCitation) return null
 
@@ -25,24 +41,14 @@ export const FragmentViewer = () => {
 					<button
 						type="button"
 						className="text-gray-400 hover:text-gray-600 transition-colors"
-						onClick={async () => {
-							try {
-								await navigator.clipboard.writeText(selectedCitation.content || '')
-							} catch {}
-						}}
+						onClick={() => handleCopyContent()}
 					>
 						<ContentCopy fontSize="small" />
 					</button>
 					<button
 						type="button"
 						className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-40 disabled:hover:text-gray-400"
-						onClick={async () => {
-							try {
-								const name = selectedCitation.name || ''
-								const match = (ragFiles || []).find(f => (f.path.split(/[\\\/]/).pop() || '') === name)
-								if (match) await window.files.openPath(match.path)
-							} catch {}
-						}}
+						onClick={() => handleOpenFile()}
 					>
 						<Search fontSize="small" />
 					</button>

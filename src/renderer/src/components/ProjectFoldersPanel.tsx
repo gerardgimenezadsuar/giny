@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
 import { useAtom } from 'jotai'
 
-import { FolderListItem } from '@renderer/components/folders/FolderListItem'
-import { FolderPicker } from '@renderer/components/folders/FolderPicker'
-import { updateProjectFoldersAtom } from '@renderer/stores/projects'
+import { updateProjectFoldersAtom } from '@/stores/projects'
+import { FolderListItem } from '@/components/folders/FolderListItem'
+import { FolderPicker } from '@/components/folders/FolderPicker'
 
 
 interface ProjectFoldersPanelProps {

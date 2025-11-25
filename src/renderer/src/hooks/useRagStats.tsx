@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
-
-import { fetchRagStatsAtom, ragStatsAtom } from '@renderer/stores/rag'
+import { fetchRagStatsAtom, ragStatsAtom } from '@/stores/rag'
 
 
 export const useRagStats = () => {
@@ -10,10 +9,8 @@ export const useRagStats = () => {
   const fetchStats = useSetAtom(fetchRagStatsAtom)
 
   useEffect(() => {
-    if (!stats) {
-      fetchStats()
-    }
-  }, [stats, fetchStats])
+    fetchStats()
+  }, [fetchStats])
 
   const indexedFolders = useMemo(
     () => stats?.indexedFolders ?? [],

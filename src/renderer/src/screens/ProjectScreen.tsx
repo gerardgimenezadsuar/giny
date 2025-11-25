@@ -1,19 +1,19 @@
 import { useAtom, useAtomValue } from 'jotai'
 
 import { MAIN_VIEWS } from '@shared/constants'
-import { mainViewAtom } from '@renderer/stores/app'
-import { currentProjectAtom } from '@renderer/stores/projects'
+import { mainViewAtom } from '@/stores/app'
+import { currentProjectAtom } from '@/stores/projects'
+import { useRagStats } from '@/hooks/useRagStats'
 
-import { InputChat } from '@renderer/components'
-import { ProjectConversations } from '@renderer/components/ProjectConversations'
-import { ProjectFoldersPanel } from '@renderer/components/ProjectFoldersPanel'
-import { useRagStats } from '@renderer/hooks/useRagStats'
+import { InputChat } from '@/components'
+import { ProjectConversations } from '@/components/ProjectConversations'
+import { ProjectFoldersPanel } from '@/components/ProjectFoldersPanel'
 
 
 export const ProjectScreen = () => {
 
-	const project = useAtomValue(currentProjectAtom)
 	const [mainView, setMainView] = useAtom(mainViewAtom)
+	const project = useAtomValue(currentProjectAtom)
 
 	const { indexedFolders } = useRagStats()
 	const projectFolders = project?.folders || []

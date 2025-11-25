@@ -4,10 +4,11 @@ import { useAtom, useAtomValue } from 'jotai'
 import { MoreHoriz, WorkspacesOutlined } from '@mui/icons-material'
 import { mainViewAtom } from '@/stores/app'
 import { MAIN_VIEWS } from '@shared/constants'
-import { currentProjectAtom, projectsIndexAtom, selectProjectAtom } from '@renderer/stores/projects'
+import { currentProjectAtom, projectsIndexAtom, selectProjectAtom } from '@/stores/projects'
 
-import { NewProjectButton } from '../buttons/NewProjectButton'
-import { ProjectOptionsModal, CreateProjectModal } from '../modals'
+import { NewProjectButton } from '@/components/buttons/NewProjectButton'
+import { ProjectOptionsModal, CreateProjectModal } from '@/components/modals'
+
 
 type ProjectSummary = { id: string; name: string }
 
@@ -17,10 +18,11 @@ export const ProjectList = () => {
 	const currentProject = useAtomValue(currentProjectAtom)
 	const [mainView, setMainView] = useAtom(mainViewAtom)
 	const [, selectProject] = useAtom(selectProjectAtom)
-	const [optionsOpen, setOptionsOpen] = useState(false)
-	const [selectedProject, setSelectedProject] = useState<ProjectSummary | null>(null)
+
 	const optionsButtonRef = useRef<HTMLButtonElement>(null)
 
+	const [optionsOpen, setOptionsOpen] = useState(false)
+	const [selectedProject, setSelectedProject] = useState<ProjectSummary | null>(null)
 	const [createOpen, setCreateOpen] = useState(false)
 
 	const handleOpenCreate = useCallback(() => {

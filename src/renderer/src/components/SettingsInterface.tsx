@@ -1,8 +1,9 @@
 import { useAtom } from 'jotai'
+import { settingsActiveTabAtom } from '@/stores/app'
+
 import { GeneralSettings } from './settings/GeneralSettings'
 import { CapacitySettings } from './settings/CapacitySettings'
 import { ModelsSettings } from './settings/ModelsSettings'
-import { settingsActiveTabAtom } from '@renderer/stores/app'
 
 
 const TABS = [

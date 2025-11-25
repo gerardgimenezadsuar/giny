@@ -1,11 +1,12 @@
-import { completedToolHistoryAtom } from '@renderer/stores/toolActivity'
-import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
+import { useAtomValue } from 'jotai'
+import { completedToolHistoryAtom } from '@/stores/toolActivity'
 
 
 export const ToolHistory = ({ collapsible = false }: { collapsible?: boolean }) => {
     
     const items = useAtomValue(completedToolHistoryAtom)
+
     const ordered = useMemo(() => [...items].reverse(), [items])
     const formatSecs = (ms: number) => `${Math.max(0, Math.round(ms / 100) / 10)}s`
 
@@ -36,5 +37,3 @@ export const ToolHistory = ({ collapsible = false }: { collapsible?: boolean }) 
 
     return <List />
 }
-
-

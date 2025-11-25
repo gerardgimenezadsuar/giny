@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAtomValue } from 'jotai'
-import { agentStepsAtom } from '@renderer/stores/toolActivity'
-import { ragEnabledAtom } from '@renderer/stores/app'
+
+import { agentStepsAtom } from '@/stores/toolActivity'
+import { ragEnabledAtom } from '@/stores/app'
 
 
 type ToolState = 'running' | 'success' | 'error'
@@ -56,6 +57,7 @@ export const AssistantActivityBubble = ({ tools = [], waitingForAnswer = false }
     const toBaseName = (p: string) => p.split(/[/\\]/).pop() || p
 
     const contextPreview = useMemo(() => {
+
         if (!ragEnabled || agentSteps.length === 0) return []
         const latestWithFiles = [...agentSteps].reverse().find((s) => {
             const details: any = (s as any).details
@@ -64,11 +66,14 @@ export const AssistantActivityBubble = ({ tools = [], waitingForAnswer = false }
                 (Array.isArray(details?.functionNames) && details.functionNames.length > 0)
             )
         })
+
         if (!latestWithFiles) return []
+
         const details: any = (latestWithFiles as any).details || {}
         const fileInfos = Array.isArray(details.fileInfos) ? details.fileInfos : []
         const functionNames = Array.isArray(details.functionNames) ? details.functionNames : []
         const basePreview = fileInfos.length > 0 ? fileInfos : functionNames.map((p) => ({ name: toBaseName(p) }))
+        
         return basePreview.slice(0, 3).map((f: any) => ({
             name: f.name ?? toBaseName(f.filePath || ''),
             weight: typeof f.weight === 'number' ? f.weight : (typeof f.similarity === 'number' ? f.similarity : undefined),
@@ -77,6 +82,7 @@ export const AssistantActivityBubble = ({ tools = [], waitingForAnswer = false }
     }, [agentSteps, ragEnabled])
 
     const statusText = useMemo(() => {
+        
         if (currentRunning?.name) {
             return `Utilitzant ${currentRunning.name}...`
         }

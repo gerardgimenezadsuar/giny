@@ -1,5 +1,6 @@
 import { KeyboardArrowDown } from '@mui/icons-material'
 
+
 type SettingsOption = { label: string; value: string | number; disabled?: boolean }
 
 type SettingsSelectorProps = {

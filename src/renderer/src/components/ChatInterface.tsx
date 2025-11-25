@@ -1,9 +1,10 @@
 import { useRef } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
+import { MIN_DOC_WIDTH, MIN_MAIN_WIDTH } from '@shared/constants'
 import { currentConversationAtom } from '@/stores/conversations'
 import { docPanelOpenAtom, docPanelWidthAtom } from '@/stores/app'
-import { MIN_DOC_WIDTH, MIN_MAIN_WIDTH } from '@shared/constants'
+
 import { ChatHeader, ConversationArea, InputChat, DocPanel, InfoHeader } from "@/components/ui"
 
 
@@ -13,6 +14,7 @@ export const ChatInterface = () => {
     const [, setDocPanelWidth] = useAtom(docPanelWidthAtom)
     const docPanelWidth = useAtomValue(docPanelWidthAtom)
     const currentConversation = useAtomValue(currentConversationAtom)
+
     const mainRef = useRef<HTMLDivElement>(null)
 
     const toggleDocumentPanel = () => {

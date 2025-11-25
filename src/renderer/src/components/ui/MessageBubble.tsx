@@ -1,9 +1,9 @@
 import React from 'react'
+
 import { BlurOnOutlined, Person } from '@mui/icons-material'
 import { Message } from '@shared/types'
-
-import { MarkdownResponse, containsMarkdown } from './MarkdownResponse'
-import { AgentStepsMessage } from './AgentStepsMessage'
+import { MarkdownResponse, containsMarkdown } from '@/components/ui/MarkdownResponse'
+import { AgentStepsMessage } from '@/components/ui/AgentStepsMessage'
 
 
 interface MessageBubbleProps {

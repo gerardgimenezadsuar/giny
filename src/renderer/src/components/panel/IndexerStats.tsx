@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 
-import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
 import { AppSettings } from '@shared/types'
 import { DEFAULT_CONTEXT_CAP } from '@shared/constants'
-import { formatBytes } from '@renderer/func'
 import { CheckCircleOutline } from '@mui/icons-material'
+import { fetchRagFilesAtom, ragFilesAtom } from '@/stores/rag'
+import { formatBytes } from '@/func'
+import { notify } from '@/hooks/useNotification'
+import { useRagStats } from '@/hooks/useRagStats'
 
-import { InfoToast } from '../ui'
-import { notify } from '@renderer/hooks/useNotification'
-import { useRagStats } from '@renderer/hooks/useRagStats'
+import { InfoToast } from '@/components/ui'
  
 
 export const IndexerStats = () => {
-
-    const [isIndexing, setIsIndexing] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [ConfigCapBytes, setConfigCapBytes] = useState<number>(DEFAULT_CONTEXT_CAP)
-    const [toastMessage, setToastMessage] = useState<string | null>(null)
 
     const setRagFiles = useSetAtom(ragFilesAtom)
     const triggerFetchFiles = useSetAtom(fetchRagFilesAtom)
     const { stats, refresh } = useRagStats()
     const files = useAtomValue(ragFilesAtom)
+
+    const [isIndexing, setIsIndexing] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [ConfigCapBytes, setConfigCapBytes] = useState<number>(DEFAULT_CONTEXT_CAP)
+    const [toastMessage, setToastMessage] = useState<string | null>(null)
 
     const totalBytes = useMemo(() => {
         if (!files || files.length === 0) return 0
@@ -212,5 +212,3 @@ export const IndexerStats = () => {
         </>
     )
 }
-
-

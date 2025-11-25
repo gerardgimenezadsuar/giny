@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
-import { useClickOutside } from '@renderer/hooks/useClickOutside'
-import { createProjectAtom } from '@renderer/stores/projects'
-import { useRagStats } from '@renderer/hooks/useRagStats'
-import { FolderPicker } from '@renderer/components/folders/FolderPicker'
-import { getLastFolder } from '@renderer/func'
+
+import { createProjectAtom } from '@/stores/projects'
+import { useClickOutside } from '@/hooks/useClickOutside'
+import { getLastFolder } from '@/func'
+import { useRagStats } from '@/hooks/useRagStats'
+import { FolderPicker } from '@/components/folders/FolderPicker'
 
 
 interface CreateProjectModalProps {

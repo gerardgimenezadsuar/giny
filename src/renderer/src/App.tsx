@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { useAtom } from 'jotai'
-import { AppRouter } from "@/components"
-import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
+
 import { loadConversationsIndexAtom } from '@/stores/conversations'
 import { loadProjectsIndexAtom } from '@/stores/projects'
 import { isLoadingAtom, ragEnabledAtom, docPanelWidthAtom } from '@/stores/app'
+import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
+import { AppRouter } from "@/components"
+
 
 function App(): React.JSX.Element {
 

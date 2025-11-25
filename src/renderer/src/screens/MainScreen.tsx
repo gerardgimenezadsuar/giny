@@ -3,10 +3,10 @@ import { useAtomValue } from 'jotai'
 import { MAIN_VIEWS } from '@shared/constants'
 import { mainViewAtom } from '@/stores/app'
 
-import { SettingsInterface } from '@renderer/components/SettingsInterface'
-import { RootLayout } from '@renderer/AppLayout'
-import { ChatInterface } from '@renderer/components/ChatInterface'
-import { ProjectScreen } from '@renderer/screens/ProjectScreen'
+import { RootLayout } from '@/AppLayout'
+import { SettingsInterface } from '@/components/SettingsInterface'
+import { ChatInterface } from '@/components/ChatInterface'
+import { ProjectScreen } from '@/screens/ProjectScreen'
 
 
 export const MainScreen = () => {

@@ -1,6 +1,6 @@
 import { atom } from 'jotai';
-import { hasModelsAtom } from "./models"
 import { MAIN_VIEWS } from '@shared/constants';
+import { hasModelsAtom } from "./models"
 
 
 export const isLoadingAtom = atom(false)

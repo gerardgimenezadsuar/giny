@@ -3,8 +3,9 @@ import { useAtom, useAtomValue } from 'jotai'
 
 import { Delete, Folder, InsertDriveFile, ExpandMore } from '@mui/icons-material'
 import { fetchRagFilesAtom, ragErrorAtom, ragFilesAtom, ragLoadingAtom } from '@/stores/rag'
-import { splitPathFromFileName } from '@renderer/func'
-import { useRagStats } from '@renderer/hooks/useRagStats'
+import { splitPathFromFileName } from '@/func'
+import { useRagStats } from '@/hooks/useRagStats'
+
 import { FolderListItem } from '@/components/folders/FolderListItem'
 
 
@@ -17,6 +18,7 @@ export const IndexedFoldersList = ({ query = '' }: IndexedFoldersListProps) => {
 	const files = useAtomValue(ragFilesAtom)
 	const loading = useAtomValue(ragLoadingAtom)
 	const error = useAtomValue(ragErrorAtom)
+	
 	const { indexedFolders } = useRagStats()
 	const [, fetchFiles] = useAtom(fetchRagFilesAtom)
 

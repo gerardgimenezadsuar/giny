@@ -1,18 +1,22 @@
 import { useState, useEffect } from "react"
 import { useSetAtom } from "jotai"
+
 import { RamInfo } from "@shared/types"
-import { useCpuUsage } from "../../hooks/useCpuUsage"
-import { getCpuColor } from "../../func"
-import { mainViewAtom, settingsActiveTabAtom, SETTINGS_TABS } from "@renderer/stores/app"
 import { MAIN_VIEWS } from "@shared/constants"
+
+import { getCpuColor } from "@/func"
+import { mainViewAtom, settingsActiveTabAtom, SETTINGS_TABS } from "@/stores/app"
+import { useCpuUsage } from "@/hooks/useCpuUsage"
 
 
 export const InfoHeader = () => {
 
     const { cpuUsage } = useCpuUsage()
-    const [ramInfo, setRamInfo] = useState<RamInfo | null>(null)
+
     const setMainView = useSetAtom(mainViewAtom)
     const setSettingsTab = useSetAtom(settingsActiveTabAtom)
+    
+    const [ramInfo, setRamInfo] = useState<RamInfo | null>(null)
 
     // Get RAM info when the component is mounted
     useEffect(() => {

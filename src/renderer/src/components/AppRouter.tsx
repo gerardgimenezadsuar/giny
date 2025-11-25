@@ -1,8 +1,9 @@
 import { useAtomValue } from 'jotai'
+import { currentScreenAtom } from '@/stores/app'
+
 import { LoadingScreen } from '@/screens/LoadingScreen'
 import { NoModelScreen } from '@/screens/NoModelScreen'
 import { MainScreen } from '@/screens/MainScreen'
-import { currentScreenAtom } from '@/stores/app'
 
 const screenComponents = {
     loading: LoadingScreen,
