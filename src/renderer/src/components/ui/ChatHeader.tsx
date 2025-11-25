@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai'
-import { currentConversationAtom } from "@renderer/stores/conversations";
 import { VerticalSplit, ViewArray } from '@mui/icons-material';
+import { currentConversationAtom } from "@/stores/conversations";
 
 
 interface HeaderChatProps {

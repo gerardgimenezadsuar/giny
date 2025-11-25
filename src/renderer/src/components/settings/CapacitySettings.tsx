@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSetAtom } from 'jotai'
 
-import { formatBytes } from '@renderer/func'
-import { DEFAULT_CONTEXT_CAP, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
-import { refreshModelStatusAtom } from '@renderer/stores/models'
-import { InfoToast } from '@renderer/components/ui'
 import { PriorityHigh } from '@mui/icons-material'
+import { DEFAULT_CONTEXT_CAP, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
+import { formatBytes } from '@/func'
+import { refreshModelStatusAtom } from '@/stores/models'
 
-import { SettingsSelector, SettingsSlider } from './SettingsUtilities'
+import { InfoToast } from '@/components/ui'
+import { SettingsSelector, SettingsSlider } from '@/components/settings/SettingsUtilities'
 
 
 export const CapacitySettings = () => {
 
+    const refreshModelStatus = useSetAtom(refreshModelStatusAtom)
+    
     const [contextCap, setContextCap] = useState<number>(DEFAULT_CONTEXT_CAP)
     const [maxModels, setMaxModels] = useState<number>(DEFAULT_MAX_LOADED_MODELS)
     const [savedMaxModels, setSavedMaxModels] = useState<number>(DEFAULT_MAX_LOADED_MODELS)
     const [isSaving, setIsSaving] = useState<boolean>(false)
     const [toastMessage, setToastMessage] = useState<string | null>(null)
-    const refreshModelStatus = useSetAtom(refreshModelStatusAtom)
 
     const selectedMaxModels = useCallback((v: number) => Math.max(1, Math.min(MAX_MAX_LOADED_MODELS, v)), [])
     const isSaveDisabled = isSaving || maxModels === savedMaxModels

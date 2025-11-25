@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAtom } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 
 import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
-import { mainViewAtom, docPanelOpenAtom, docPanelActiveTabAtom } from '@/stores/app'
 import { ConversationSummary } from '@shared/types'
-import { currentConversationAtom, loadConversationAtom, pinConversationAtom } from '../../stores/conversations'
-import { selectedModelAtom } from '../../stores/models'
-
-import { InputSearch } from './InputSearch'
-import { ModelSelector, ChatOptionsModal, CreateProjectModal } from "../modals"
-import { ChatList } from './ChatsList'
-import { ProjectList } from './ProjectList'
 import { MAIN_VIEWS } from '@shared/constants'
-import { NewProjectButton } from '../buttons/NewProjectButton'
-import { useAtomValue } from 'jotai'
-import { projectsIndexAtom } from '../../stores/projects'
+import { mainViewAtom, docPanelOpenAtom, docPanelActiveTabAtom } from '@/stores/app'
+import { currentConversationAtom, loadConversationAtom } from '@/stores/conversations'
+import { selectedModelAtom } from '@/stores/models'
+import { projectsIndexAtom } from '@/stores/projects'
+
+import { InputSearch } from '@/components/ui/InputSearch'
+import { ModelSelector, ChatOptionsModal, CreateProjectModal } from '@/components/modals'
+import { ChatList } from '@/components/ui/ChatsList'
+import { ProjectList } from '@/components/ui/ProjectList'
+import { NewProjectButton } from '@/components/buttons/NewProjectButton'
+
 
 interface SidebarProps {
     isOpen: boolean
@@ -23,12 +23,14 @@ interface SidebarProps {
 
 export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     
-    const projectsIndex = useAtomValue(projectsIndexAtom)
     const [currentConversation] = useAtom(currentConversationAtom)
     const [, setCurrentConversation] = useAtom(currentConversationAtom)
     const [selectedModel] = useAtom(selectedModelAtom)
     const [, loadConversation] = useAtom(loadConversationAtom)
-    const [, pinConversation] = useAtom(pinConversationAtom)
+    const [docPanelOpen, setDocPanelOpen] = useAtom(docPanelOpenAtom)
+    const [docPanelActiveTab, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
+    const [mainView, setMainView] = useAtom(mainViewAtom)
+    const projectsIndex = useAtomValue(projectsIndexAtom)
     
     const [modalModelsOpen, setModalModelsOpen] = useState(false)
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
@@ -37,11 +39,9 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
     const [searchFilter, setSearchFilter] = useState('')
     const [projectsOpen, setProjectsOpen] = useState(false)
     const [conversationsOpen, setConversationsOpen] = useState(false)
+
     const modelsRef = useRef<HTMLButtonElement>(null)
     const chatOptionsButtonRef = useRef<HTMLButtonElement>(null)
-    const [docPanelOpen, setDocPanelOpen] = useAtom(docPanelOpenAtom)
-    const [docPanelActiveTab, setDocPanelActiveTab] = useAtom(docPanelActiveTabAtom)
-    const [mainView, setMainView] = useAtom(mainViewAtom)
 
     useEffect(() => {
         if (projectsIndex.length > 0) {
@@ -120,7 +120,6 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             
             <div className="px-4 pb-4">
                 {isOpen ? (
-                    // TODO: Extreure com a component reutilitzabe de forma més eficient
                     <div className="bg-gray-100 px-3 py-1 rounded-full border border-gray-500 cursor-pointer hover:bg-gray-200 transition-colors">
                         <button 
                             ref={modelsRef}

@@ -6,7 +6,6 @@ export const NoModelScreen = () => {
     const [, checkModels] = useAtom(checkModelsAtom)
 
     const handleLoadModel = async () => {
-        // TODO: Implement initial loading model logic
         console.log('simulating model loading')
         await checkModels() // check after installing
     }
@@ -16,9 +15,9 @@ export const NoModelScreen = () => {
             <div className="max-w-md w-full">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
                     <div className="mb-6">
-                        <h1 className="text-lg font-semibold text-gray-900 mb-3">
+                        <h4 className="text-lg font-semibold text-gray-900 mb-3">
                             No hi ha models instal·lats
-                        </h1>
+                        </h4>
                         <p className="text-gray-600 leading-relaxed">
                             Necessites instal·lar un model per començar a utilitzar l'aplicació
                         </p>

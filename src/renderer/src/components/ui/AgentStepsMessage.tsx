@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useSetAtom, useAtomValue } from 'jotai'
+
 import { AgentStatus, ContextFile } from '@shared/types'
-import { docPanelActiveTabAtom, docPanelOpenAtom } from '@renderer/stores/app';
-import { selectedCitationAtom } from '@renderer/stores/rag';
+import { docPanelActiveTabAtom, docPanelOpenAtom } from '@/stores/app';
+import { selectedCitationAtom } from '@/stores/rag';
 
 
 interface AgentStepsMessageProps {

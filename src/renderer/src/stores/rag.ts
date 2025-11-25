@@ -1,11 +1,12 @@
 import { atom } from 'jotai'
 import { RagFileInfo, RagStats, SelectedCitation } from '@shared/types'
 
+
 export const ragFilesAtom = atom<RagFileInfo[] | null>(null)
 export const ragLoadingAtom = atom<boolean>(false)
 export const ragErrorAtom = atom<string | null>(null)
 
-export const fetchRagFilesAtom = atom(null, async (get, set) => {
+export const fetchRagFilesAtom = atom<null, [], Promise<void>>(null, async (get, set) => {
   if (get(ragLoadingAtom)) return
   set(ragLoadingAtom, true)
   set(ragErrorAtom, null)
@@ -26,7 +27,7 @@ export const selectedCitationAtom = atom<SelectedCitation | null>(null)
 
 // Stats summary
 export const ragStatsAtom = atom<RagStats | null>(null)
-export const fetchRagStatsAtom = atom(null, async (_get, set) => {
+export const fetchRagStatsAtom = atom<null, [], Promise<void>>(null, async (_get, set) => {
   const stats = await window.rag.getStats()
   set(ragStatsAtom, stats)
 })

@@ -5,7 +5,7 @@ interface SendBtnProps {
     disabled?: boolean
 }
 
-export const SendBtn = ({ onClick, disabled = false }: SendBtnProps) => {
+export const SendButton = ({ onClick, disabled = false }: SendBtnProps) => {
     return (
         <ArrowForwardOutlined 
             className={`transition-colors cursor-pointer ${

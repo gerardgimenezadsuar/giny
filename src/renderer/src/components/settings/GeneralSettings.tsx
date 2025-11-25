@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { SettingsSelector, SettingsToggle, SettingsSlider } from './SettingsUtilities'
 import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
+import { SettingsSelector, SettingsToggle, SettingsSlider } from '@/components/settings/SettingsUtilities'
 
 
 export const GeneralSettings = () => {
@@ -47,10 +47,10 @@ export const GeneralSettings = () => {
 
 	return (
 		<div className="grid gap-x-8" style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
+
 			<SettingsSelector label="Idioma" value={language}/>
 
 			<div className="my-4 col-span-2 border-b border-gray-200" />
-
 			<SettingsSlider
 				label="Fragments RAG a recuperar"
 				description="Nombre de fragments a recuperar per consulta (k)."
@@ -64,7 +64,7 @@ export const GeneralSettings = () => {
 				saveLabel={saveLabel}
 				onSave={handleSaveRagTopK}
 			/>
-
+			
 			<SettingsToggle
                 label='Notificacions'
                 checked={notificationsEnabled}

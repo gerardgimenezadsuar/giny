@@ -1,12 +1,13 @@
 import { useCallback, useEffect } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
+
 import { Close } from '@mui/icons-material'
-import { docPanelActiveTabAtom, docPanelWidthAtom } from '@renderer/stores/app';
 import { MIN_DOC_WIDTH, MIN_MAIN_WIDTH } from '@shared/constants'
+import { docPanelActiveTabAtom, docPanelWidthAtom } from '@/stores/app';
+import { selectedCitationAtom } from '@/stores/rag'
 
 import { FragmentViewer } from './FragmentViewer';
 import { Indexer } from './Indexer'
-import { selectedCitationAtom } from '@renderer/stores/rag'
 
 
 interface DocPanelProps {
@@ -107,5 +108,3 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
         </div>
     )
 }
-
-// TODO: Handle arxius que ja no es troben en local però estan en l'índex

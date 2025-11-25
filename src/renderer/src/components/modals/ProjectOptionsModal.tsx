@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
-import { useClickOutside } from '../../hooks/useClickOutside'
-import { useAnchoredPosition } from '../../hooks/useAnchoredPosition'
-import { deleteProjectAtom, renameProjectAtom } from '../../stores/projects'
+
+import { useClickOutside } from '@/hooks/useClickOutside'
+import { useAnchoredPosition } from '@/hooks/useAnchoredPosition'
+import { deleteProjectAtom, renameProjectAtom } from '@/stores/projects'
+
 
 interface ProjectSummary {
 	id: string
@@ -102,5 +104,3 @@ export const ProjectOptionsModal = ({
 		</div>
 	)
 }
-
-

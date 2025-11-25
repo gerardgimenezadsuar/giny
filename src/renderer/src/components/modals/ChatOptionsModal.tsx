@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { ConversationSummary } from '@shared/types'
-import { pinConversationAtom, deleteConversationAtom, renameConversationAtom, setConversationProjectAtom } from '../../stores/conversations'
+import { pinConversationAtom, deleteConversationAtom, renameConversationAtom, setConversationProjectAtom } from '@/stores/conversations'
 import { projectsIndexAtom } from '@/stores/projects'
-import { useClickOutside } from '../../hooks/useClickOutside'
-import { useAnchoredPosition } from '../../hooks/useAnchoredPosition'
+import { useClickOutside } from '@/hooks/useClickOutside'
+import { useAnchoredPosition } from '@/hooks/useAnchoredPosition'
 
 
 interface ChatOptionsModalProps {

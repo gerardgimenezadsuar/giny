@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAtom } from 'jotai'
-import { useClickOutside } from '../../hooks/useClickOutside'
-import { createProjectAtom } from '../../stores/projects'
-import { FolderOpen } from '@mui/icons-material'
-import { fetchRagStatsAtom, ragStatsAtom } from '../../stores/rag'
+
+import { createProjectAtom } from '@/stores/projects'
+import { useClickOutside } from '@/hooks/useClickOutside'
+import { getLastFolder } from '@/func'
+import { useRagStats } from '@/hooks/useRagStats'
+import { FolderPicker } from '@/components/folders/FolderPicker'
+
 
 interface CreateProjectModalProps {
 	isOpen: boolean
@@ -15,20 +18,12 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 	const [name, setName] = useState('')
 	const [creating, setCreating] = useState(false)
 	const [selectedFolders, setSelectedFolders] = useState<string[]>([])
-	const [showFolderPicker, setShowFolderPicker] = useState(false)
 
 	const [, createProject] = useAtom(createProjectAtom)
-	const [ , fetchRagStats ] = useAtom(fetchRagStatsAtom as any)
-	const [ ragStats ] = useAtom(ragStatsAtom as any)
+	const { indexedFolders } = useRagStats()
 
 	const modalRef = useRef<HTMLDivElement>(null)
 	useClickOutside(modalRef, isOpen, onClose)
-
-	useEffect(() => {
-		fetchRagStats()
-	}, [fetchRagStats])
-
-	const availableFolders = useMemo(() => (ragStats && (ragStats as any).indexedFolders) || [], [ragStats])
 
 	const addFolder = (folder: string) => {
 		if (!selectedFolders.includes(folder)) {
@@ -84,7 +79,7 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 							<div className="flex flex-wrap gap-2">
 								{selectedFolders.map((f) => (
 									<span key={f} className="inline-flex items-center gap-2 px-2 py-1 text-xs rounded-full bg-gray-100 border border-gray-200 text-gray-700">
-										{f.split(/[\\\/]/).pop() || f}
+										{getLastFolder(f)}
 										<button onClick={() => removeFolder(f)} className="text-gray-400 hover:text-gray-600">
 											&times;
 										</button>
@@ -96,37 +91,13 @@ export const CreateProjectModal = ({ isOpen, onClose }: CreateProjectModalProps)
 							</div>
 
 							<div className="relative">
-								<button
-									type="button"
-									onClick={() => setShowFolderPicker((s) => !s)}
-									className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-colors"
-								>
-									<FolderOpen className="text-gray-500" fontSize="small" />
-									<span className="text-gray-700">Afegir carpetes</span>
-								</button>
-								{showFolderPicker && (
-									<div className="absolute z-10 mt-2 w-full max-h-48 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg">
-										{availableFolders.length === 0 ? (
-											<div className="px-3 py-2 text-sm text-gray-500">No hi ha carpetes indexades</div>
-										) : (
-											availableFolders.map((folder) => {
-												const isSelected = selectedFolders.includes(folder)
-												return (
-													<button
-														key={folder}
-														type="button"
-														onClick={() => { addFolder(folder); }}
-														disabled={isSelected}
-														className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 ${isSelected ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700'}`}
-													>
-														<span className="truncate">{folder}</span>
-														{isSelected && <span className="text-xs">Afegida</span>}
-													</button>
-												)
-											})
-										)}
-									</div>
-								)}
+								<FolderPicker
+									availableFolders={indexedFolders}
+									selectedFolders={selectedFolders}
+									onAddFolder={addFolder}
+									closeOnSelect={false}
+									dropdownWidthClassName="w-full"
+								/>
 							</div>
 						</div>
 					</div>

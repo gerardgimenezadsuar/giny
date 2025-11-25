@@ -1,12 +1,14 @@
 import { atom } from 'jotai'
+
 import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
 import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
-import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from './models'
-import { projectsIndexAtom } from './projects'
-import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from './app'
-import { selectedCitationAtom } from './rag'
-import { pushAgentStepAtom, clearAgentStepsAtom } from './toolActivity'
-import { notify } from '@renderer/hooks/useNotification'
+
+import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from '@/stores/models'
+import { projectsIndexAtom } from '@/stores/projects'
+import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from '@/stores/app'
+import { selectedCitationAtom } from '@/stores/rag'
+import { pushAgentStepAtom, clearAgentStepsAtom } from '@/stores/toolActivity'
+import { notify } from '@/hooks/useNotification'
 
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])

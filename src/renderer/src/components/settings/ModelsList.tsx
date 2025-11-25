@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react"
 import { useAtomValue, useSetAtom } from "jotai"
-import { availableModelsAtom, loadedModelsAtom, selectedModelAtom, selectModelAtom, activateModelAtom, unloadModelAtom } from "@renderer/stores/models"
-import { DeleteOutline } from "@mui/icons-material"
-import { InfoToast } from "@renderer/components/ui"
-import { CheckCircleOutline } from "@mui/icons-material"
+
+import { DeleteOutline, CheckCircleOutline } from "@mui/icons-material"
+import { availableModelsAtom, loadedModelsAtom, selectedModelAtom, selectModelAtom, activateModelAtom, unloadModelAtom } from "@/stores/models"
+import { InfoToast } from "@/components/ui"
 
 
 export const ModelsList = () => {
@@ -14,6 +14,7 @@ export const ModelsList = () => {
 	const selectModel = useSetAtom(selectModelAtom)
 	const activateModel = useSetAtom(activateModelAtom)
 	const unloadModel = useSetAtom(unloadModelAtom)
+    
     const [toastMessage, setToastMessage] = useState<string | null>(null)
 
 	const loadedModelIds = useMemo(() => new Set(loadedModels), [loadedModels])

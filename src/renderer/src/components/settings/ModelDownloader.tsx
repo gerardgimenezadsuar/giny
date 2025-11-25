@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSetAtom } from 'jotai'
-import { Cancel, CheckCircleOutline, CloudDownload, FolderOpen } from '@mui/icons-material'
 
-import { formatBytes, splitPathFromFileName } from '@renderer/func'
-import { fetchAvailableModelsAtom } from '@renderer/stores/models'
+import { Cancel, CheckCircleOutline, CloudDownload, FolderOpen } from '@mui/icons-material'
 import { ModelDownloadProgress } from '@shared/types'
+import { formatBytes, splitPathFromFileName } from '@/func'
+import { fetchAvailableModelsAtom } from '@/stores/models'
 
 
 type PresetId = 'salamandra-2b-q8' | 'salamandra-7b-q8' | 'salamandra-7b-q2'
@@ -58,6 +58,7 @@ const deriveFileName = (url: string): string => {
 }
 
 export const ModelDownloader = () => {
+    
     const fetchModels = useSetAtom(fetchAvailableModelsAtom)
 
     const [url, setUrl] = useState<string>(PRESETS[0].url)

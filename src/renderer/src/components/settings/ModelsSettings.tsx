@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAtom, useSetAtom } from 'jotai'
 
-import { SettingsSelector, SettingsSlider } from './SettingsUtilities'
-import { MODEL_DEFAULTS } from '@shared/constants'
 import { ModelConfig } from '@shared/types'
-import { availableModelsAtom, selectedModelAtom, fetchAvailableModelsAtom } from '@renderer/stores/models'
-import { ModelsList } from './ModelsList'
-import { ModelDownloader } from './ModelDownloader'
+import { MODEL_DEFAULTS } from '@shared/constants'
+import { availableModelsAtom, selectedModelAtom, fetchAvailableModelsAtom } from '@/stores/models'
+
+import { SettingsSelector, SettingsSlider } from '@/components/settings/SettingsUtilities'
+import { ModelsList } from '@/components/settings/ModelsList'
+import { ModelDownloader } from '@/components/settings/ModelDownloader'
 
 
 export const ModelsSettings = () => {

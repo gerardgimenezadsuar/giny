@@ -2,12 +2,12 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useAtomValue } from 'jotai'
 
 import { BlurOnOutlined } from '@mui/icons-material'
+import { currentConversationAtom } from '@/stores/conversations'
+import { isGeneratingAtom, streamingResponseAtom } from '@/stores/models'
 
-import { currentConversationAtom } from '../../stores/conversations'
-import { isGeneratingAtom, streamingResponseAtom } from '../../stores/models'
-import { InputChat } from './InputChat'
-import { MessageBubble } from './MessageBubble'
-import { AssistantActivityBubble } from './AssistantActivityBubble'
+import { InputChat } from '@/components/ui/InputChat'
+import { MessageBubble } from '@/components/ui/MessageBubble'
+import { AssistantActivityBubble } from '@/components/ui/AssistantActivityBubble'
 
 
 export const ConversationArea = () => {
@@ -15,6 +15,7 @@ export const ConversationArea = () => {
     const currentConversation = useAtomValue(currentConversationAtom)
     const isGenerating = useAtomValue(isGeneratingAtom)
     const streamingResponse = useAtomValue(streamingResponseAtom)
+    
     const scrollContainerRef = useRef<HTMLDivElement>(null)
     const waitingForAnswer = !!(streamingResponse && (!streamingResponse.text || streamingResponse.text.trim() === ''))
 

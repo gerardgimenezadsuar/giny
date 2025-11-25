@@ -1,10 +1,10 @@
-import { ConversationSummary } from '@shared/types'
-import { MoreHoriz } from '@mui/icons-material'
 import { useAtomValue } from 'jotai'
-import { conversationsIndexAtom } from '@renderer/stores/conversations'
-import { mainViewAtom } from '@/stores/app'
+
+import { MoreHoriz } from '@mui/icons-material'
+import { ConversationSummary } from '@shared/types'
 import { MAIN_VIEWS } from '@shared/constants'
- 
+import { conversationsIndexAtom } from '@/stores/conversations'
+import { mainViewAtom } from '@/stores/app' 
 
 
 interface ChatListProps {

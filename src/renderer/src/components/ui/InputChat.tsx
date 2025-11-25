@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
 import { BlurOnOutlined, Storage, WorkspacesOutlined } from "@mui/icons-material"
-import { getEstimatedLoadTime } from "@renderer/func"
-import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
-import { currentConversationAtom, sendUserMessageAtom, clearCurrentConversationAtom } from "@renderer/stores/conversations"
+import { getEstimatedLoadTime } from "@/func"
+import { selectedModelAtom, isLoadingModelAtom, loadedModelsAtom } from '@/stores/models'
+import { ragEnabledAtom } from '@/stores/app'
+import { projectsIndexAtom } from '@/stores/projects'
+import { currentConversationAtom, sendUserMessageAtom, clearCurrentConversationAtom } from "@/stores/conversations"
 
-import { SendBtn } from "../buttons/SendBtn"
-import { ragEnabledAtom } from '@renderer/stores/app'
-import { projectsIndexAtom } from '@renderer/stores/projects'
+import { SendButton } from '@/components/buttons/SendButton'
 
 
 interface InputChatProps {
@@ -18,7 +18,12 @@ interface InputChatProps {
     onSendConversation?: (conversation: any | null) => void
 }
 
-export const InputChat = ({ variant = 'default', placeholder, projectId, onSendConversation }: InputChatProps) => {
+export const InputChat = ({ 
+    variant = 'default', 
+    placeholder, 
+    projectId, 
+    onSendConversation 
+}: InputChatProps) => {
 
     const [selectedModel] = useAtom(selectedModelAtom)
     const [isLoadingModel] = useAtom(isLoadingModelAtom)
@@ -153,7 +158,7 @@ export const InputChat = ({ variant = 'default', placeholder, projectId, onSendC
                 
                 {/* right icons */}
                 <div className="absolute right-6 top-4 flex items-center space-x-3">
-                    <SendBtn onClick={handleSendMessage} disabled={!messageText.trim() || !isModelReady} />
+                    <SendButton onClick={handleSendMessage} disabled={!messageText.trim() || !isModelReady} />
                 </div>
             </div>
         </div>

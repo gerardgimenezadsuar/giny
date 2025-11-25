@@ -1,5 +1,6 @@
 import { atom } from 'jotai'
 
+
 export interface ProjectSummary {
 	id: string
 	name: string
@@ -131,5 +132,3 @@ export const updateProjectFoldersAtom = atom(
 		}
 	}
 )
-
-

@@ -1,12 +1,12 @@
-import { useAtom } from 'jotai'
-import { availableModelsAtom, fetchAvailableModelsAtom, selectModelAtom, activateModelAtom, isLoadingModelAtom, loadedModelsAtom } from '../../stores/models'
 import { useEffect, useRef, useState } from 'react'
+import { useAtom } from 'jotai'
+
 import { Model } from '@shared/types'
-import { useClickOutside } from '../../hooks/useClickOutside'
-// import { useAnchoredPosition } from '../../hooks/useAnchoredPosition'
-import { mainViewAtom, settingsActiveTabAtom, SETTINGS_TABS } from '@renderer/stores/app'
 import { MAIN_VIEWS } from '@shared/constants'
-import { useAnchoredPosition } from '@renderer/hooks/useAnchoredPosition'
+import { availableModelsAtom, fetchAvailableModelsAtom, selectModelAtom, activateModelAtom, isLoadingModelAtom, loadedModelsAtom } from '@/stores/models'
+import { mainViewAtom, settingsActiveTabAtom, SETTINGS_TABS } from '@/stores/app'
+import { useClickOutside } from '@/hooks/useClickOutside'
+import { useAnchoredPosition } from '@/hooks/useAnchoredPosition'
 
 interface ModelSelectorProps {
     isOpen: boolean

@@ -2,6 +2,7 @@ import { atom } from 'jotai'
 import { Model, ModelConfig, InferenceResponse } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
 
+
 export const hasModelsAtom = atom<boolean | null>(null)
 export const availableModelsAtom = atom<Model[]>([])
 export const selectedModelAtom = atom<Model | null>(null)
