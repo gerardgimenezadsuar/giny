@@ -1,5 +1,5 @@
 appId: com.electron.app
-productName: xat-admin-cat
+productName: giny
 directories:
   buildResources: build
 files:
@@ -9,6 +9,7 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!models/**'
 asarUnpack:
   - resources/**
 extraResources:
@@ -19,7 +20,7 @@ extraResources:
       - package.json
       - '*.node'
 win:
-  executableName: xat-admin-cat
+  executableName: giny
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
