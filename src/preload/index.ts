@@ -44,8 +44,8 @@ try {
       ipcRenderer.on('models:responseStreamEnd', listener)
       return () => ipcRenderer.removeListener('models:responseStreamEnd', listener)
     },
-    onResponseStreamError: (callback: (payload: { requestId: string; message?: string }) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: { requestId: string; message?: string }) => callback(payload)
+    onResponseStreamError: (callback: (payload: { requestId: string; message?: string; code?: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: { requestId: string; message?: string; code?: string }) => callback(payload)
       ipcRenderer.on('models:responseStreamError', listener)
       return () => ipcRenderer.removeListener('models:responseStreamError', listener)
     },

@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 
 import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
-import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K } from '@shared/constants'
+import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_SETTINGS } from '@shared/constants'
 
 import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from '@/stores/models'
 import { projectsIndexAtom } from '@/stores/projects'
@@ -9,6 +9,39 @@ import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from '@/store
 import { selectedCitationAtom } from '@/stores/rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from '@/stores/toolActivity'
 import { notify } from '@/hooks/useNotification'
+
+
+const isContextLimitError = (error: any): boolean => {
+    const message = (error?.message || '').toString().toLowerCase()
+    return error?.code === 'context_limit' ||
+        message.includes('context_limit') ||
+        message.includes('kv slot') ||
+        message.includes('context window')
+}
+
+const approximateTokens = (text: string): number =>
+    Math.max(1, Math.ceil((text || '').length / 4))
+
+const capRagResultsToBudget = (results: RagSearchResult[]): RagSearchResult[] => {
+    const targetBudget = Math.max(
+        512,
+        Math.floor(((MODEL_SETTINGS as any)?.contextSize || 4096) * 0.6)
+    )
+    const selected: RagSearchResult[] = []
+    let used = 0
+    for (const r of results) {
+        const cost = approximateTokens(r.content)
+        if (selected.length > 0 && used + cost > targetBudget) {
+            break
+        }
+        selected.push(r)
+        used += cost
+        if (used >= targetBudget) {
+            break
+        }
+    }
+    return selected
+}
 
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
@@ -412,12 +445,13 @@ export const sendUserMessageAtom = atom(
                                 }
                                 const foldersForSearch = projectFolders.length > 0 ? projectFolders : undefined
                                 const results = await window.rag.search(messageContent, k, foldersForSearch)
-                                lastRagResults = results
+                                const cappedResults = capRagResultsToBudget(results)
+                                lastRagResults = cappedResults
                                 const toBaseName = (p: string) => p.split(/[\\\/]/).pop() || p
-                                set(pushAgentStepAtom, { type: 'rag', message: `S'han trobat ${results.length} fragments`, details: { step: 2, chunksUsed: results.length, functionNames: results.map((r: any) => r.filePath), fileInfos: results.map((r: any) => ({ name: toBaseName(r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })) } })
-                                if (results.length > 0) {
+                                set(pushAgentStepAtom, { type: 'rag', message: `S'han trobat ${cappedResults.length} fragments`, details: { step: 2, chunksUsed: cappedResults.length, totalFound: results.length, functionNames: cappedResults.map((r: any) => r.filePath), fileInfos: cappedResults.map((r: any) => ({ name: toBaseName(r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })) } })
+                                if (cappedResults.length > 0) {
                                     // construir bloc context pel prompt
-                                    const contextPieces = results.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
+                                    const contextPieces = cappedResults.map((r, i) => `[#${i+1}] ${r.filePath} (${r.similarity.toFixed(2)}):\n${r.content}`).join('\n\n')
                                     finalPrompt = `
                                         Utilitza el context següent si és rellevant per respondre. Si no és rellevant, ignora\'l.\n\n${contextPieces}\n\n
                                         Pregunta: ${messageContent}\n\n
@@ -467,9 +501,12 @@ export const sendUserMessageAtom = atom(
                 } catch (error) {
                     console.error('Error generating AI response:', error)
                     set(streamingResponseAtom, null)
+                    const contextLimit = isContextLimitError(error)
                     const fallbackMessage = {
                         role: 'assistant' as const,
-                        content: 'Ho sento, hi ha hagut un error generant la resposta. Si us plau, torna-ho a provar.',
+                        content: contextLimit
+                            ? 'La conversa és molt llarga i el model ha hagut de reiniciar el context. Prova de començar una conversa nova o resumeix el que necessites i envia-ho de nou.'
+                            : 'Ho sento, hi ha hagut un error generant la resposta. Si us plau, torna-ho a provar.',
                         modelId: selectedModel.id
                     }
                     

@@ -4,6 +4,7 @@ import { promises as fs } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import { ConversationIndex } from '@shared/types'
 import path from 'path'
+import { existsSync } from 'fs'
 
 
 // Get the main paths for the app
@@ -26,6 +27,88 @@ export const getAppPaths = () => {
         modelsPath,
         projectsPath
     }
+}
+
+// Locate bundled models inside the packaged app (asar or unpacked)
+const resolveBundledModelsPath = (): string | null => {
+    const candidates = [
+        join(process.resourcesPath, 'models'),
+        join(process.resourcesPath, 'app.asar.unpacked', 'models'),
+        join(process.resourcesPath, 'app.asar', 'models'),
+        join(__dirname, '../models')
+    ]
+    for (const candidate of candidates) {
+        if (existsSync(candidate)) {
+            return candidate
+        }
+    }
+    return null
+}
+
+// Copy bundled models into the user data models directory and drop stale bundled ones.
+// This ensures a packaged build exposes exactly the models shipped in /models at build time.
+export const syncBundledModels = async (): Promise<void> => {
+    if (is.dev) return
+
+    const bundledModelsPath = resolveBundledModelsPath()
+    if (!bundledModelsPath) {
+        console.warn('No bundled models found to sync')
+        return
+    }
+
+    const { modelsPath } = getAppPaths()
+    await fs.mkdir(modelsPath, { recursive: true })
+
+    const bundledFiles = (await fs.readdir(bundledModelsPath)).filter(f => f.endsWith('.gguf'))
+    const manifestPath = join(modelsPath, 'models-manifest.json')
+
+    // Load previous bundled manifest (if any) to know which files can be removed safely
+    let previousManifest: string[] = []
+    try {
+        const raw = await fs.readFile(manifestPath, 'utf-8')
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed?.files)) {
+            previousManifest = parsed.files
+        }
+    } catch {
+        // first run: reset gguf files to bundled set
+        const existingFiles = (await fs.readdir(modelsPath)).filter(f => f.endsWith('.gguf'))
+        if (existingFiles.length) {
+            const backupDir = join(modelsPath, `backup-${Date.now()}`)
+            await fs.mkdir(backupDir, { recursive: true })
+            await Promise.all(
+                existingFiles.map(async file => {
+                    try {
+                        await fs.rename(join(modelsPath, file), join(backupDir, file))
+                    } catch (err) {
+                        console.warn(`Failed to move legacy model ${file} to backup`, err)
+                    }
+                })
+            )
+        }
+    }
+
+    // Remove bundled models that are no longer shipped
+    const removedBundled = previousManifest.filter(file => !bundledFiles.includes(file))
+    for (const file of removedBundled) {
+        try {
+            await fs.unlink(join(modelsPath, file))
+        } catch (err) {
+            console.warn(`Failed to remove outdated bundled model ${file}`, err)
+        }
+    }
+
+    // Copy current bundled models into user data
+    for (const file of bundledFiles) {
+        try {
+            await fs.copyFile(join(bundledModelsPath, file), join(modelsPath, file))
+        } catch (err) {
+            console.error(`Failed to copy bundled model ${file}`, err)
+        }
+    }
+
+    const manifest = { files: bundledFiles, updatedAt: new Date().toISOString() }
+    await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8')
 }
 
 export const initializeDirectories = async (): Promise<void> => {

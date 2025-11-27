@@ -14,6 +14,14 @@ export const isLoadingModelAtom = atom<boolean>(false)
 export const currentModelConfigAtom = atom<ModelConfig>(MODEL_DEFAULTS)
 export const streamingResponseAtom = atom<{ requestId: string; text: string } | null>(null)
 
+const isContextLimitError = (error: any): boolean => {
+  const message = (error?.message || '').toString().toLowerCase()
+  return error?.code === 'context_limit' ||
+    message.includes('context_limit') ||
+    message.includes('kv slot') ||
+    message.includes('context window')
+}
+
 const calculateModelStatus = (modelId: string, loadedModels: string[], modelUsage: Map<string, number>) => {
   const isLoaded = loadedModels.includes(modelId)
   const lastUsed = modelUsage.get(modelId)
@@ -177,9 +185,16 @@ export const generateResponseAtom = atom(
       try {
         response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
       } catch (streamError) {
-        console.error('Streaming generation failed, falling back to non-streaming:', streamError)
+        const contextLimit = isContextLimitError(streamError)
+        const logMessage = contextLimit
+          ? 'Streaming generation failed: context window is full'
+          : 'Streaming generation failed, falling back to non-streaming:'
+        console.error(logMessage, streamError)
         set(streamingResponseAtom, null)
         cleanup()
+        if (contextLimit) {
+          throw streamError
+        }
         response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
       }
       

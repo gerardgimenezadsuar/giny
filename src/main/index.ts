@@ -37,6 +37,7 @@ import {
     downloadModelFromUrl,
     cancelModelDownload,
     getAppPaths,
+    syncBundledModels,
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
@@ -100,6 +101,7 @@ app.whenReady().then(async () => {
   // initialize file system before creating window
   try {
     await initializeDirectories()
+    await syncBundledModels()
     await initializeConversationsIndex()
     await initializeProjectsIndex()
     console.log('File system initialized successfully')
@@ -134,7 +136,8 @@ app.whenReady().then(async () => {
     } catch (error: any) {
       event.sender.send('models:responseStreamError', { 
         requestId, 
-        message: error?.message || 'Error generating response' 
+        message: error?.message || 'Error generating response',
+        code: error?.code
       })
       throw error
     }

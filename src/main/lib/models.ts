@@ -1,5 +1,5 @@
 import { Model, ModelConfig, InferenceResponse } from '@shared/types'
-import { MODEL_SETTINGS, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
+import { MODEL_DEFAULTS, MODEL_SETTINGS, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from './fileSystem'
@@ -24,6 +24,17 @@ interface LoadedModel {
     context: any
     session: any
     lastUsed: number
+    contextSize: number
+    estimatedTokensUsed: number
+}
+
+const isContextLimitError = (error: any): boolean => {
+    const message = (error?.message || '').toString().toLowerCase()
+    return (
+        message.includes('kv slot') ||
+        message.includes('context window') ||
+        message.includes('context size')
+    )
 }
 
 // dynamic import llama cpp
@@ -45,9 +56,28 @@ const getLlamaInstance = async (): Promise<LlamaInstance> => {
 const loadedModels = new Map<string, LoadedModel>()
 const FALLBACK_CONTEXT_SIZE = 4096
 
+const approximateTokenCount = (text: string): number =>
+    Math.max(1, Math.ceil((text || '').length / 4))
+
 const isOutOfDeviceMemoryError = (error: any): boolean => {
     const msg = (error?.message || '').toString().toLowerCase()
     return msg.includes('outofdevicememory') || msg.includes('vk_error_out_of_device_memory')
+}
+
+const clearChatHistory = async (loadedModel: LoadedModel): Promise<void> => {
+    try {
+        if (loadedModel.session?.resetChatHistory) {
+            await loadedModel.session.resetChatHistory()
+        }
+        const seq = typeof loadedModel.context?.getSequence === 'function'
+            ? loadedModel.context.getSequence()
+            : null
+        if (seq && typeof seq.clearHistory === 'function') {
+            await seq.clearHistory()
+        }
+    } catch (resetError) {
+        console.error('Error resetting model context:', resetError)
+    }
 }
 
 export const checkModels = async (): Promise<boolean> => {
@@ -140,12 +170,14 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         const loadWithConfig = async (config: any) => llama.loadModel(config)
 
         let model: any
+        let configUsed = baseConfig
         try {
             model = await loadWithConfig(baseConfig)
         } catch (error) {
             if (isOutOfDeviceMemoryError(error)) {
                 console.warn('GPU out of memory loading model, retrying with CPU and smaller context')
                 model = await loadWithConfig(fallbackConfig)
+                configUsed = fallbackConfig
             } else {
                 throw error
             }
@@ -162,7 +194,11 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             model,
             context,
             session,
-            lastUsed: Date.now()
+            lastUsed: Date.now(),
+            contextSize: typeof (configUsed as any)?.contextSize === 'number'
+                ? (configUsed as any).contextSize
+                : MODEL_SETTINGS.contextSize,
+            estimatedTokensUsed: 0
         })
         return true
     } catch (error) {
@@ -197,14 +233,44 @@ export const generateResponse = async (
     config: ModelConfig,
     onToken?: (token: string) => void
 ): Promise<InferenceResponse> => {
+    let loadedModel: LoadedModel | null = null
     try {
-        const loadedModel = await ensureModelLoaded(modelId)
+        loadedModel = await ensureModelLoaded(modelId)
         
         if (!loadedModel) {
             throw new Error(`Model ${modelId} could not be loaded`)
         }
         
         loadedModel.lastUsed = Date.now()
+
+        // Proactive guard: if we are close to the context window, clear history before generating.
+        const contextSize = typeof loadedModel.contextSize === 'number'
+            ? loadedModel.contextSize
+            : MODEL_SETTINGS.contextSize
+        const promptTokens = approximateTokenCount(prompt)
+        const requestedTokens = typeof config?.maxTokens === 'number'
+            ? config.maxTokens
+            : MODEL_DEFAULTS.maxTokens
+        const safetyBuffer = Math.max(128, Math.floor(contextSize * 0.05))
+        const projectedTotal = loadedModel.estimatedTokensUsed + promptTokens + requestedTokens
+        const softLimit = Math.max(256, contextSize - safetyBuffer)
+
+        if (projectedTotal > softLimit) {
+            console.warn(
+                `Context near limit (${projectedTotal}/${contextSize}); resetting chat history before generation`
+            )
+            await clearChatHistory(loadedModel)
+            loadedModel.estimatedTokensUsed = 0
+        }
+
+        const availableAfterPrompt = contextSize - safetyBuffer - loadedModel.estimatedTokensUsed - promptTokens
+        const maxTokensBudget = Math.max(1, availableAfterPrompt)
+        if (maxTokensBudget < requestedTokens) {
+            console.warn(
+                `Limiting generation to ${maxTokensBudget} tokens to fit context window (requested ${requestedTokens})`
+            )
+        }
+        const effectiveMaxTokens = Math.max(1, Math.min(requestedTokens, maxTokensBudget))
 
         let tokensUsed = 0
         let generatedText = ''
@@ -215,26 +281,30 @@ export const generateResponse = async (
                 temperature: config.temperature,
                 topP: config.topP,
                 topK: config.topK,
-                maxTokens: config.maxTokens,
+                maxTokens: effectiveMaxTokens,
                 onTextChunk: (chunk: string) => {
                     generatedText += chunk
                     onToken(chunk)
                 }
             })
             generatedText = response
-            tokensUsed = Math.ceil(generatedText.length / 4)
+            tokensUsed = approximateTokenCount(generatedText)
         } else {
             // non-streaming responses
             const response = await loadedModel.session.prompt(prompt, {
                 temperature: config.temperature,
                 topP: config.topP,
                 topK: config.topK,
-                maxTokens: config.maxTokens
+                maxTokens: effectiveMaxTokens
             })
             generatedText = response
             // estimate token count (approximation)
-            tokensUsed = Math.ceil(generatedText.length / 4)
+            tokensUsed = approximateTokenCount(generatedText)
         }
+        loadedModel.estimatedTokensUsed = Math.min(
+            contextSize,
+            loadedModel.estimatedTokensUsed + promptTokens + tokensUsed
+        )
         
         const inferenceResponse: InferenceResponse = {
             text: generatedText,
@@ -243,6 +313,18 @@ export const generateResponse = async (
         }
         return inferenceResponse
     } catch (error) {
+        if (loadedModel && isContextLimitError(error)) {
+            console.warn('Context window is full; resetting chat history for model', modelId)
+            // The context window is full. Reset the chat history to free KV slots for the next request.
+            await clearChatHistory(loadedModel)
+            loadedModel.estimatedTokensUsed = 0
+
+            const contextLimitError: any = new Error('context_limit')
+            contextLimitError.code = 'context_limit'
+            contextLimitError.originalMessage = error?.message
+            throw contextLimitError
+        }
+
         console.error('Error generating response:', error)
         throw error
     }
@@ -279,6 +361,12 @@ const ensureModelLoaded = async (modelId: string): Promise<LoadedModel | null> =
     if (loadedModels.has(modelId)) {
         const loadedModel = loadedModels.get(modelId)!
         loadedModel.lastUsed = Date.now()
+        if (typeof loadedModel.contextSize !== 'number') {
+            loadedModel.contextSize = MODEL_SETTINGS.contextSize
+        }
+        if (typeof loadedModel.estimatedTokensUsed !== 'number') {
+            loadedModel.estimatedTokensUsed = 0
+        }
         return loadedModel
     }
     
