@@ -53,6 +53,7 @@ export interface IElectronAPI {
   }
   files: {
     openPath: (filePath: string) => Promise<string>
+    openModelsFolder: () => Promise<string>
     showInFolder: (filePath: string) => Promise<void>
     getFolderSize: (folderPath: string) => Promise<number>
   }
