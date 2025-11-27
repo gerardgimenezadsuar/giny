@@ -84,6 +84,7 @@ try {
   })
   contextBridge.exposeInMainWorld('files', {
     openPath: (filePath: string) => ipcRenderer.invoke('files:openPath', filePath),
+    openModelsFolder: () => ipcRenderer.invoke('files:openModelsFolder'),
     showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
     getFolderSize: (folderPath: string) => ipcRenderer.invoke('files:getFolderSize', folderPath),
   })

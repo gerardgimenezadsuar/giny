@@ -1,53 +1,87 @@
+import { useCallback, useState } from 'react'
 import { useAtom } from 'jotai'
 import { checkModelsAtom } from '@/stores/models'
+import { ModelDownloader } from '@/components/settings/ModelDownloader'
+
 
 export const NoModelScreen = () => {
-    
-    const [, checkModels] = useAtom(checkModelsAtom)
 
-    const handleLoadModel = async () => {
-        console.log('simulating model loading')
-        await checkModels() // check after installing
-    }
+    const [, checkModels] = useAtom(checkModelsAtom)
+    const [isChecking, setIsChecking] = useState(false)
+
+    const recheckModels = useCallback(async () => {
+        setIsChecking(true)
+        try {
+            await checkModels()
+        } catch (err) {
+            console.error('Error checking models:', err)
+        } finally {
+            setIsChecking(false)
+        }
+    }, [checkModels])
+
+    const handleOpenModelsFolder = useCallback(async () => {
+        try {
+            await window.files.openModelsFolder()
+        } catch (err) {
+            console.error('Error obrint la carpeta de models:', err)
+        }
+    }, [])
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
-            <div className="max-w-md w-full">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
-                    <div className="mb-6">
-                        <h4 className="text-lg font-semibold text-gray-900 mb-3">
-                            No hi ha models instal·lats
-                        </h4>
-                        <p className="text-gray-600 leading-relaxed">
-                            Necessites instal·lar un model per començar a utilitzar l'aplicació
-                        </p>
-                    </div>
-
-                    <div className="space-y-4">
-                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="font-medium text-gray-900">Model Recomanat</h3>
-                                <span className="text-sm text-gray-500 bg-white px-3 py-1 rounded-full border">
-                                    ~1.4GB
-                                </span>
-                            </div>
-                            <p className="text-gray-700 font-mono bg-white px-3 py-2 rounded border text-left">
-                                salamandra-2b-instruct.i1-Q4_K_M.gguf
+        <div className="flex h-full w-full overflow-y-auto bg-gray-50">
+            <div className="mx-auto w-full max-w-6xl space-y-8 px-6 py-12">
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
+                    <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex-1">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-blue-600 mb-2">Sense models instal·lats</span>
+                            <h4 className="text-3xl font-semibold text-gray-900">Instal·la un model per començar a conversar</h4>
+                            <p className="mt-3 text-base text-gray-600 leading-relaxed">
+                                L&apos;aplicació necessita almenys un model GGUF per generar respostes. Utilitza els models recomanats o enganxa un enllaç de Hugging Face.
                             </p>
                         </div>
+                        <div className="w-full max-w-sm">
+                            <button
+                                type="button"
+                                onClick={recheckModels}
+                                disabled={isChecking}
+                                className={`w-full rounded-xl px-4 py-3 font-semibold text-white shadow-sm transition-colors ${
+                                    isChecking ? 'bg-blue-200 cursor-wait' : 'bg-blue-700 hover:bg-blue-800'
+                                }`}
+                            >
+                                {isChecking ? 'Comprovant models...' : 'Ja l\'he instal·lat, comprova-ho'}
+                            </button>
+                            <p className="mt-2 text-gray-500 text-center">
+                                També els pots{' '}
+                                <button
+                                    type="button"
+                                    onClick={handleOpenModelsFolder}
+                                    className="font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2"
+                                >
+                                    afegir manualment
+                                </button>{' '}
+                                a la carpeta configurada i tornar a comprovar.
+                            </p>
+                        </div>
+                    </div>
 
-                        <button
-                            onClick={handleLoadModel}
-                            className="w-full px-6 py-3 font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors duration-200"
-                        >
-                            Carregar Model
-                        </button>
-
-                        <p className="text-sm text-gray-400">
-                            En un futur, es podran seleccionar i instal·lar diferents models
-                        </p>
+                    <div className="mt-8 space-y-3 text-sm text-gray-700">
+                        <div className="flex items-start gap-3">
+                            <span className="mt-1 h-2 w-2 rounded-full bg-blue-600" />
+                            <p>Fes servir els models recomanats de Salamandra per obtenir la millor compatibilitat immediata.</p>
+                        </div>
+                        <div className="flex items-start gap-3">
+                            <span className="mt-1 h-2 w-2 rounded-full bg-blue-600" />
+                            <p>Si ja tens un fitxer .gguf o un enllaç de Hugging Face, utilitza el mode avançat per descarregar-lo al teu equip.</p>
+                        </div>
+                        <div className="flex items-start gap-3">
+                            <span className="mt-1 h-2 w-2 rounded-full bg-blue-600" />
+                            <p>Quan el model estigui disponible, el xat s&apos;activarà automàticament sense fer res més.</p>
+                        </div>
                     </div>
                 </div>
+
+                <ModelDownloader onDownloadSuccess={recheckModels} />
             </div>
         </div>
     )

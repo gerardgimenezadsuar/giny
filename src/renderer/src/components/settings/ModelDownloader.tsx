@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSetAtom } from 'jotai'
 
 import { Cancel, CheckCircleOutline, CloudDownload, FolderOpen } from '@mui/icons-material'
@@ -57,8 +57,12 @@ const deriveFileName = (url: string): string => {
     }
 }
 
-export const ModelDownloader = () => {
-    
+type ModelDownloaderProps = {
+    onDownloadSuccess?: () => Promise<void> | void
+}
+
+export const ModelDownloader = ({ onDownloadSuccess }: ModelDownloaderProps = {}) => {
+
     const fetchModels = useSetAtom(fetchAvailableModelsAtom)
 
     const [url, setUrl] = useState<string>(PRESETS[0].url)
@@ -69,14 +73,32 @@ export const ModelDownloader = () => {
     const [savedPath, setSavedPath] = useState<string | null>(null)
     const [activeLabel, setActiveLabel] = useState<string | null>(null)
     const [advancedOpen, setAdvancedOpen] = useState<boolean>(false)
+    
+    const successNotifiedRef = useRef(false)
+
+    const notifyDownloadSuccess = useCallback(async () => {
+        if (successNotifiedRef.current) return
+        successNotifiedRef.current = true
+        if (!onDownloadSuccess) return
+        try {
+            await onDownloadSuccess()
+        } catch (err) {
+            console.error('Error executing onDownloadSuccess callback:', err)
+        }
+    }, [onDownloadSuccess])
 
     useEffect(() => {
-        const unsubscribe = window.models.onDownloadProgress?.((next) => {
+        const unsubscribe = window.models.onDownloadProgress?.(async (next) => {
             setProgress(next)
             if (next.status === 'completed') {
                 setStatus('success')
                 if (next.destPath) setSavedPath(next.destPath)
-                fetchModels().catch(() => {})
+                try {
+                    await fetchModels()
+                } catch (err) {
+                    console.error('Error fetching models after download:', err)
+                }
+                await notifyDownloadSuccess()
             } else if (next.status === 'error') {
                 setStatus('error')
                 setError(next.error || 'No s\'ha pogut descarregar el model')
@@ -91,7 +113,7 @@ export const ModelDownloader = () => {
         return () => {
             unsubscribe?.()
         }
-    }, [fetchModels])
+    }, [fetchModels, notifyDownloadSuccess])
 
     const progressPercent = useMemo(() => {
         if (!progress || !progress.total) return null
@@ -113,6 +135,7 @@ export const ModelDownloader = () => {
         setSavedPath(null)
         setStatus('idle')
         setActiveLabel(null)
+        successNotifiedRef.current = false
     }
 
     const startDownload = async (payload: { url: string; fileName?: string; label?: string }) => {
@@ -129,6 +152,7 @@ export const ModelDownloader = () => {
             setSavedPath(result.destPath)
             setStatus('success')
             await fetchModels()
+            await notifyDownloadSuccess()
         } catch (err: any) {
             const msg = err?.message || 'No s\'ha pogut descarregar el model'
             setError(msg)
