@@ -8,6 +8,7 @@ import { selectedCitationAtom } from '@/stores/rag'
 
 import { FragmentViewer } from './FragmentViewer';
 import { Indexer } from './Indexer'
+import { SearchPanel } from './SearchPanel'
 
 
 interface DocPanelProps {
@@ -17,6 +18,7 @@ interface DocPanelProps {
 const TABS = [
     { id: 0, title: 'Context' },
     { id: 1, title: 'Fragments' },
+    { id: 2, title: 'Cerca' },
 ] as const
 
 export const DocPanel = ({ onClose }: DocPanelProps) => {
@@ -102,6 +104,9 @@ export const DocPanel = ({ onClose }: DocPanelProps) => {
                     </div>
                     <div className={activeTab === 1 ? 'block h-full' : 'hidden'}>
                         <FragmentViewer />
+                    </div>
+                    <div className={activeTab === 2 ? 'block h-full' : 'hidden'}>
+                        <SearchPanel />
                     </div>
                 </div>
             </div>

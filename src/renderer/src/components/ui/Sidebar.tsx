@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 
-import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage } from '@mui/icons-material'
+import { AddCircleOutline, KeyboardArrowLeft, KeyboardArrowRight, KeyboardArrowDown, BlurOnOutlined, Settings, Storage, Search } from '@mui/icons-material'
 import { ConversationSummary } from '@shared/types'
 import { MAIN_VIEWS } from '@shared/constants'
 import { mainViewAtom, docPanelOpenAtom, docPanelActiveTabAtom } from '@/stores/app'
@@ -100,6 +100,21 @@ export const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 >
                     <AddCircleOutline className="w-4 h-4 mr-2" />
                     {isOpen && "Nova Conversa"}
+                </button>
+            </div>
+
+            <div className={`px-4 pb-2 ${!isOpen && 'flex justify-center'}`}>
+                <button
+                    onClick={() => {
+                        setMainView(MAIN_VIEWS.main)
+                        setDocPanelActiveTab(2)
+                        setDocPanelOpen(true)
+                    }}
+                    className={`p-2 transition-colors hover:bg-gray-200 aria-pressed:bg-gray-200 rounded-xl ${isOpen && 'w-full text-sm flex items-center gap-2'}`}
+                    aria-pressed={mainView === MAIN_VIEWS.main && docPanelOpen && docPanelActiveTab === 2}
+                >
+                    <Search className="text-gray-500" fontSize="small"/>
+                    {isOpen && <span>Cercar documents</span>}
                 </button>
             </div>
 
