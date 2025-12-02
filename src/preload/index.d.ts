@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo, ModelDownloadProgress, ModelDownloadResult } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo, ModelDownloadProgress, ModelDownloadResult, FunctionCallResult } from '@shared/types'
 
 export interface IElectronAPI {
   api: {
@@ -57,6 +57,9 @@ export interface IElectronAPI {
     showInFolder: (filePath: string) => Promise<void>
     getFolderSize: (folderPath: string) => Promise<number>
   }
+  tools: {
+    execute: (name: string, args?: Record<string, any>) => Promise<FunctionCallResult>
+  }
   agent: {
     onStatusUpdate: (callback: (status: AgentStatus) => void) => () => void
     onStreamChunk: (callback: (chunk: string) => void) => () => void
@@ -74,6 +77,7 @@ declare global {
     toolActivity: IElectronAPI['toolActivity']
     rag: IElectronAPI['rag']
     files: IElectronAPI['files']
+    tools: IElectronAPI['tools']
     agent: IElectronAPI['agent']
   }
 }

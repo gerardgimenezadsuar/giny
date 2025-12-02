@@ -88,6 +88,10 @@ try {
     showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
     getFolderSize: (folderPath: string) => ipcRenderer.invoke('files:getFolderSize', folderPath),
   })
+  contextBridge.exposeInMainWorld('tools', {
+    execute: (name: string, args?: Record<string, any>) =>
+      ipcRenderer.invoke('tools:execute', { name, args }),
+  })
 } catch (error) {
   console.error(error)
 }

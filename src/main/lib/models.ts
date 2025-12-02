@@ -154,23 +154,32 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         }
 
         const llama = await getLlamaInstance()
-        const baseConfig = {
+
+        type LlamaLoadConfig = {
+            modelPath: string
+            contextSize: number
+            threads: number
+            gpuLayers: number | 'auto'
+            defaultContextFlashAttention: boolean
+        }
+
+        const baseConfig: LlamaLoadConfig = {
             modelPath,
             contextSize: MODEL_SETTINGS.contextSize,
             threads: MODEL_SETTINGS.threads,
-            gpuLayers: MODEL_SETTINGS.gpuLayers,
+            gpuLayers: MODEL_SETTINGS.gpuLayers as number | 'auto',
             defaultContextFlashAttention: MODEL_SETTINGS.flashAttention
         }
-        const fallbackConfig = {
+        const fallbackConfig: LlamaLoadConfig = {
             ...baseConfig,
             contextSize: Math.min(baseConfig.contextSize, FALLBACK_CONTEXT_SIZE),
             gpuLayers: 0, // CPU-only fallback
             defaultContextFlashAttention: false
         }
-        const loadWithConfig = async (config: any) => llama.loadModel(config)
+        const loadWithConfig = async (config: LlamaLoadConfig) => llama.loadModel(config)
 
         let model: any
-        let configUsed = baseConfig
+        let configUsed: LlamaLoadConfig = baseConfig
         try {
             model = await loadWithConfig(baseConfig)
         } catch (error) {
@@ -321,7 +330,7 @@ export const generateResponse = async (
 
             const contextLimitError: any = new Error('context_limit')
             contextLimitError.code = 'context_limit'
-            contextLimitError.originalMessage = error?.message
+            contextLimitError.originalMessage = (error as Error)?.message
             throw contextLimitError
         }
 

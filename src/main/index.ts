@@ -38,7 +38,9 @@ import {
     cancelModelDownload,
     getAppPaths,
     syncBundledModels,
+    executeTool,
 } from './lib'
+import type { ExecuteToolPayload } from './lib/tools'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
 dotenv.config()
@@ -204,6 +206,9 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('files:showInFolder', (_evt, filePath: string) => shell.showItemInFolder(filePath))
   ipcMain.handle('files:getFolderSize', (_evt, folderPath: string) => getFolderSize(folderPath))
+
+  // Tools
+  ipcMain.handle('tools:execute', (_evt, payload: ExecuteToolPayload) => executeTool(payload))
 
   createWindow()
 

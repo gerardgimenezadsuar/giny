@@ -119,15 +119,20 @@ export const unloadModelAtom = atom(
   }
 )
 
+type GenerateResponseOptions = {
+  disableStreaming?: boolean
+}
+
 export const generateResponseAtom = atom(
   null,
-  async (_get, set, modelId: string, prompt: string, config?: ModelConfig) => {
+  async (_get, set, modelId: string, prompt: string, config?: ModelConfig, options?: GenerateResponseOptions) => {
     let cleanupListeners: Array<() => void> = []
     const cleanup = () => {
       cleanupListeners.forEach(fn => fn && fn())
       cleanupListeners = []
     }
     const requestId = `stream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    const disableStreaming = options?.disableStreaming ?? false
     try {
       set(isGeneratingAtom, true)
       
@@ -160,42 +165,46 @@ export const generateResponseAtom = atom(
         }
       }
 
-      set(streamingResponseAtom, { requestId, text: '' })
-      const onChunk = window.models.onResponseStreamChunk((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        set(streamingResponseAtom, (prev) => {
-          if (prev && prev.requestId === requestId) {
-            return { requestId, text: prev.text + (payload.token || '') }
-          }
-          return { requestId, text: payload.token || '' }
-        })
-      })
-      const onError = window.models.onResponseStreamError((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        console.error('Streaming error from main process:', payload.message)
-        set(streamingResponseAtom, null)
-      })
-      const onEnd = window.models.onResponseStreamEnd((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        // keep the final text in state until caller persists the message
-      })
-      cleanupListeners = [onChunk, onError, onEnd]
-
       let response: InferenceResponse
-      try {
-        response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
-      } catch (streamError) {
-        const contextLimit = isContextLimitError(streamError)
-        const logMessage = contextLimit
-          ? 'Streaming generation failed: context window is full'
-          : 'Streaming generation failed, falling back to non-streaming:'
-        console.error(logMessage, streamError)
-        set(streamingResponseAtom, null)
-        cleanup()
-        if (contextLimit) {
-          throw streamError
-        }
+      if (disableStreaming) {
         response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+      } else {
+        set(streamingResponseAtom, { requestId, text: '' })
+        const onChunk = window.models.onResponseStreamChunk((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          set(streamingResponseAtom, (prev) => {
+            if (prev && prev.requestId === requestId) {
+              return { requestId, text: prev.text + (payload.token || '') }
+            }
+            return { requestId, text: payload.token || '' }
+          })
+        })
+        const onError = window.models.onResponseStreamError((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          console.error('Streaming error from main process:', payload.message)
+          set(streamingResponseAtom, null)
+        })
+        const onEnd = window.models.onResponseStreamEnd((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          // keep the final text in state until caller persists the message
+        })
+        cleanupListeners = [onChunk, onError, onEnd]
+
+        try {
+          response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+        } catch (streamError) {
+          const contextLimit = isContextLimitError(streamError)
+          const logMessage = contextLimit
+            ? 'Streaming generation failed: context window is full'
+            : 'Streaming generation failed, falling back to non-streaming:'
+          console.error(logMessage, streamError)
+          set(streamingResponseAtom, null)
+          cleanup()
+          if (contextLimit) {
+            throw streamError
+          }
+          response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+        }
       }
       
       const currentUsage = _get(modelUsageAtom)

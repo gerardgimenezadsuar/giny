@@ -1,0 +1,122 @@
+import { FunctionCallResult } from '@shared/types'
+import { TOOL_LIST, ToolName } from '@shared/tools'
+
+export type ToolAssistantAction =
+    | {
+          type: 'respond'
+          content: string
+          raw: string
+      }
+    | {
+          type: 'tool_call'
+          tool: ToolName
+          arguments: Record<string, any>
+          raw: string
+      }
+
+const formatToolsForPrompt = (): string =>
+    TOOL_LIST.map((tool) => {
+        const schema = JSON.stringify(tool.parameters, null, 2)
+        return [
+            `Name: ${tool.name}`,
+            `Description: ${tool.description}`,
+            `JSON Schema: ${schema}`
+        ].join('\n')
+    }).join('\n\n')
+
+const PROMPT_HEADER = [
+    'You are an efficient AI assistant that can optionally call tools to complete a task.',
+    'Tool usage is strictly gated:',
+    '- ONLY call a tool if the user explicitly asks to save, export, generate, or create a Word/DOCX document.',
+    '- If the user does NOT mention creating or saving a Word/DOCX file, respond normally and DO NOT call any tool.',
+    '- When a Word document is requested, call save_word_file exactly once with the desired title/content and then continue.',
+    'You must ONLY respond using strict minified JSON following one of these schemas:',
+    `1) {"action":"respond","content":"final natural language answer"}`,
+    `2) {"action":"tool_call","tool":"<tool_name>","arguments":{...}}`,
+    'Call at most one tool. If no tool is needed, send the respond action directly.'
+].join('\n')
+
+export const buildInitialToolPrompt = (userPrompt: string): string => {
+    return [
+        PROMPT_HEADER,
+        'TOOLS:',
+        formatToolsForPrompt(),
+        'USER_REQUEST:',
+        userPrompt
+    ].join('\n\n')
+}
+
+export const buildNaturalResponsePrompt = (userPrompt: string): string => {
+    return [
+        'You are now in normal chat mode. Respond in natural language without using JSON, function-call schemas, or tool instructions.',
+        'If the user asked for a Word file earlier but now just wants information, answer normally without saving anything.',
+        'USER_REQUEST:',
+        userPrompt
+    ].join('\n\n')
+}
+
+export const buildToolResultResponsePrompt = (
+    userPrompt: string,
+    toolCall: ToolAssistantAction & { type: 'tool_call' },
+    toolResult: FunctionCallResult
+): string => {
+    return [
+        'You already executed the requested tool. Craft the final assistant reply directly for the user.',
+        'Do NOT output JSON. Respond with natural language only.',
+        'If the tool succeeded, confirm the Word file creation and mention the file name or path when available. If it failed, apologize and explain the error.',
+        `USER_REQUEST:\n${userPrompt}`,
+        `TOOL_CALL:\n${toolCall.raw}`,
+        `TOOL_RESULT:\n${JSON.stringify(toolResult)}`
+    ].join('\n\n')
+}
+
+const safeJsonParse = (raw: string): any | null => {
+    try {
+        return JSON.parse(raw)
+    } catch {
+        const match = raw.match(/\{[\s\S]*\}/)
+        if (!match) return null
+        try {
+            return JSON.parse(match[0])
+        } catch {
+            return null
+        }
+    }
+}
+
+export const parseAssistantAction = (raw: string): ToolAssistantAction => {
+    const trimmed = (raw || '').trim()
+    const parsed = safeJsonParse(trimmed)
+    if (!parsed || typeof parsed !== 'object') {
+        return {
+            type: 'respond',
+            content: trimmed || raw,
+            raw
+        }
+    }
+
+    if (parsed.action === 'tool_call' && typeof parsed.tool === 'string') {
+        return {
+            type: 'tool_call',
+            tool: parsed.tool as ToolName,
+            arguments: typeof parsed.arguments === 'object' ? parsed.arguments : {},
+            raw: JSON.stringify(parsed)
+        }
+    }
+
+    if (parsed.action === 'respond' && typeof parsed.content === 'string') {
+        return {
+            type: 'respond',
+            content: parsed.content,
+            raw: JSON.stringify(parsed)
+        }
+    }
+
+    return {
+        type: 'respond',
+        content: trimmed || raw,
+        raw
+    }
+}
+
+
