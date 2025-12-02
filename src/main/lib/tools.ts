@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx'
 import { FunctionCallResult } from '@shared/types'
-import { SaveWordFileArgs, ToolName, TOOL_LIST } from '@shared/tools'
+import { ListDirectoryArgs, SaveWordFileArgs, ToolName, TOOL_LIST } from '@shared/tools'
 
 export type ExecuteToolPayload = {
     name: ToolName
@@ -16,6 +16,8 @@ export const executeTool = async ({ name, args }: ExecuteToolPayload): Promise<F
     switch (name) {
         case 'save_word_file':
             return saveWordFile(args as SaveWordFileArgs)
+        case 'list_directory_files':
+            return listDirectoryFiles(args as ListDirectoryArgs)
         default:
             return {
                 success: false,
@@ -86,6 +88,61 @@ const saveWordFile = async (rawArgs?: SaveWordFileArgs): Promise<FunctionCallRes
         return {
             success: false,
             error: error?.message || 'Failed to create Word document'
+        }
+    }
+}
+
+const listDirectoryFiles = async (rawArgs?: ListDirectoryArgs): Promise<FunctionCallResult> => {
+    try {
+        const directoryPath = rawArgs?.directoryPath
+        if (!directoryPath || typeof directoryPath !== 'string') {
+            return { success: false, error: 'Missing "directoryPath" string for list_directory_files tool' }
+        }
+
+        const resolvedPath = path.resolve(directoryPath)
+        const stats = await fs.stat(resolvedPath)
+        if (!stats.isDirectory()) {
+            return { success: false, error: `"${resolvedPath}" is not a directory` }
+        }
+
+        const dirEntries = await fs.readdir(resolvedPath, { withFileTypes: true })
+        const entries = await Promise.all(
+            dirEntries.map(async (entry) => {
+                const entryPath = path.join(resolvedPath, entry.name)
+                const type = entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : 'other'
+                let size: number | undefined
+
+                if (entry.isFile()) {
+                    try {
+                        const fileStat = await fs.stat(entryPath)
+                        size = fileStat.size
+                    } catch {
+                        size = undefined
+                    }
+                }
+
+                return {
+                    name: entry.name,
+                    type,
+                    size
+                }
+            })
+        )
+
+        console.log('[Tools] list_directory_files executed', { directory: resolvedPath, count: entries.length })
+
+        return {
+            success: true,
+            data: {
+                directory: resolvedPath,
+                entries
+            }
+        }
+    } catch (error: any) {
+        console.error('[Tools] list_directory_files error', error)
+        return {
+            success: false,
+            error: error?.message || 'Failed to inspect directory'
         }
     }
 }

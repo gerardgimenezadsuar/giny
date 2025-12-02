@@ -89,23 +89,23 @@ const toActionFromStructured = (decision: any): ToolAssistantAction | null => {
 const formatToolsForPrompt = (): string =>
     TOOL_LIST.map((tool) => {
         const schema = JSON.stringify(tool.parameters, null, 2)
+        const usage = tool.usage ? `Usage: ${tool.usage}` : null
         return [
             `Name: ${tool.name}`,
             `Description: ${tool.description}`,
+            ...(usage ? [usage] : []),
             `JSON Schema: ${schema}`
         ].join('\n')
     }).join('\n\n')
 
 const PROMPT_HEADER = [
-    'You are an efficient AI assistant that can optionally call tools to complete a task.',
-    'Tool usage is strictly gated:',
-    '- ONLY call a tool if the user explicitly asks to save, export, generate, or create a Word/DOCX document.',
-    '- If the user does NOT mention creating or saving a Word/DOCX file, respond normally and DO NOT call any tool.',
-    '- When a Word document is requested, call save_word_file exactly once with the desired title/content and then continue.',
+    'You are an efficient AI assistant that can optionally call structured tools.',
+    'Decide to call a tool only when its description/usage clearly matches the user request and you have enough details to execute it.',
+    'If no tool is needed, respond normally.',
     'You must ONLY respond using strict minified JSON following one of these schemas:',
     `1) {"action":"respond","content":"final natural language answer"}`,
     `2) {"action":"tool_call","tool":"<tool_name>","arguments":{...}}`,
-    'Call at most one tool. If no tool is needed, send the respond action directly.'
+    'Call at most one tool per turn and never invent tools that are not listed.'
 ].join('\n')
 
 export const buildInitialToolPrompt = (userPrompt: string): string => {

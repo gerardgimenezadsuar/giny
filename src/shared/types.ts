@@ -115,6 +115,7 @@ export interface FunctionCall {
 export interface FunctionDefinition {
     name: string
     description: string
+    usage?: string
     parameters: {
         type: string
         properties: Record<string, any>

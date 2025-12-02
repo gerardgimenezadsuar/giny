@@ -1,6 +1,6 @@
 import { FunctionDefinition } from '@shared/types'
 
-export type ToolName = 'save_word_file'
+export type ToolName = 'save_word_file' | 'list_directory_files'
 
 export interface SaveWordFileArgs {
     fileName?: string
@@ -8,10 +8,15 @@ export interface SaveWordFileArgs {
     title?: string
 }
 
+export interface ListDirectoryArgs {
+    directoryPath: string
+}
+
 export const TOOL_DEFINITIONS: Record<ToolName, FunctionDefinition> = {
     save_word_file: {
         name: 'save_word_file',
         description: 'Save a .docx Word document on the desktop with the provided text content.',
+        usage: 'Call when the user explicitly requests to create or save a Word/DOCX file.',
         parameters: {
             type: 'object',
             properties: {
@@ -29,6 +34,22 @@ export const TOOL_DEFINITIONS: Record<ToolName, FunctionDefinition> = {
                 }
             },
             required: ['content'],
+            additionalProperties: false
+        }
+    },
+    list_directory_files: {
+        name: 'list_directory_files',
+        description: 'List the files and folders contained inside a specific directory path.',
+        usage: 'Call when the user wants to inspect which files exist in a given folder or path.',
+        parameters: {
+            type: 'object',
+            properties: {
+                directoryPath: {
+                    type: 'string',
+                    description: 'Absolute or relative path to the directory to inspect.'
+                }
+            },
+            required: ['directoryPath'],
             additionalProperties: false
         }
     }
