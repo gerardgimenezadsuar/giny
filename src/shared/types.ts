@@ -42,10 +42,26 @@ export interface ModelConfig {
     contextLength: number
 }
 
+export type ResponseFormat =
+    {
+        type: 'text'
+    } | 
+    {
+        type: 'json_schema'
+        name: string
+        schema: Record<string, any>
+        strict?: boolean | null
+    }
+
+export interface GenerationOptions {
+    responseFormat?: ResponseFormat
+}
+
 export interface InferenceResponse {
     text: string
     tokensUsed: number
     modelId: string
+    structured?: unknown
 }
 
 // Chat types

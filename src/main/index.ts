@@ -40,6 +40,7 @@ import {
     syncBundledModels,
     executeTool,
 } from './lib'
+import type { GenerationOptions } from '@shared/types'
 import type { ExecuteToolPayload } from './lib/tools'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
 
@@ -125,14 +126,14 @@ app.whenReady().then(async () => {
     return model
   }) // TODO: Crear funció a part
   ipcMain.handle('unloadModel', (_, modelId: string) => unloadModel(modelId))
-  ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
-    generateResponse(modelId, prompt, config)
+  ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any, options?: GenerationOptions) => 
+    generateResponse(modelId, prompt, config, undefined, options)
   )
-  ipcMain.handle('generateResponseStream', async (event, requestId: string, modelId: string, prompt: string, config: any) => {
+  ipcMain.handle('generateResponseStream', async (event, requestId: string, modelId: string, prompt: string, config: any, options?: GenerationOptions) => {
     try {
       const response = await generateResponse(modelId, prompt, config, (token: string) => {
         event.sender.send('models:responseStreamChunk', { requestId, token })
-      })
+      }, options)
       event.sender.send('models:responseStreamEnd', { requestId })
       return response
     } catch (error: any) {

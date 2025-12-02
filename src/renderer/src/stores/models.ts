@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
-import { Model, ModelConfig, InferenceResponse } from '@shared/types'
+import { Model, ModelConfig, InferenceResponse, GenerationOptions } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
 
 
@@ -121,6 +121,7 @@ export const unloadModelAtom = atom(
 
 type GenerateResponseOptions = {
   disableStreaming?: boolean
+  responseFormat?: GenerationOptions['responseFormat']
 }
 
 export const generateResponseAtom = atom(
@@ -167,7 +168,9 @@ export const generateResponseAtom = atom(
 
       let response: InferenceResponse
       if (disableStreaming) {
-        response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+        response = await window.models.generateResponse(modelId, prompt, effectiveConfig, {
+          responseFormat: options?.responseFormat
+        })
       } else {
         set(streamingResponseAtom, { requestId, text: '' })
         const onChunk = window.models.onResponseStreamChunk((payload) => {
@@ -191,7 +194,9 @@ export const generateResponseAtom = atom(
         cleanupListeners = [onChunk, onError, onEnd]
 
         try {
-          response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+          response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig, {
+            responseFormat: options?.responseFormat
+          })
         } catch (streamError) {
           const contextLimit = isContextLimitError(streamError)
           const logMessage = contextLimit
@@ -203,7 +208,9 @@ export const generateResponseAtom = atom(
           if (contextLimit) {
             throw streamError
           }
-          response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+          response = await window.models.generateResponse(modelId, prompt, effectiveConfig, {
+            responseFormat: options?.responseFormat
+          })
         }
       }
       

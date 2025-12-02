@@ -9,7 +9,7 @@ import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from '@/store
 import { selectedCitationAtom } from '@/stores/rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from '@/stores/toolActivity'
 import { notify } from '@/hooks/useNotification'
-import { buildInitialToolPrompt, buildNaturalResponsePrompt, buildToolResultResponsePrompt, parseAssistantAction } from '@/lib/toolRunner'
+import { buildInitialToolPrompt, buildNaturalResponsePrompt, buildToolDecisionResponseFormat, buildToolResultResponsePrompt, resolveAssistantAction } from '@/lib/toolRunner'
 
 
 const isContextLimitError = (error: any): boolean => {
@@ -469,8 +469,11 @@ export const sendUserMessageAtom = atom(
                     }
 
                     const initialPrompt = buildInitialToolPrompt(finalPrompt)
-                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, undefined, { disableStreaming: true })
-                    const decision = parseAssistantAction(decisionResponse.text)
+                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, undefined, {
+                        disableStreaming: true,
+                        responseFormat: buildToolDecisionResponseFormat()
+                    })
+                    const decision = resolveAssistantAction(decisionResponse)
 
                     let finalResponseText = ''
                     let toolsUsed: string[] | undefined

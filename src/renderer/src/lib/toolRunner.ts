@@ -1,4 +1,4 @@
-import { FunctionCallResult } from '@shared/types'
+import { FunctionCallResult, InferenceResponse, ResponseFormat } from '@shared/types'
 import { TOOL_LIST, ToolName } from '@shared/tools'
 
 export type ToolAssistantAction =
@@ -13,6 +13,78 @@ export type ToolAssistantAction =
           arguments: Record<string, any>
           raw: string
       }
+
+const TOOL_NAME_SET = new Set<string>(TOOL_LIST.map((tool) => tool.name))
+
+const cloneSchema = <T>(schema: T): T =>
+    JSON.parse(JSON.stringify(schema ?? {}))
+
+const buildToolSchemas = () =>
+    TOOL_LIST.map((tool) => ({
+        title: `Call ${tool.name}`,
+        type: 'object',
+        properties: {
+            action: { const: 'tool_call' },
+            tool: { const: tool.name },
+            arguments: cloneSchema(tool.parameters)
+        },
+        required: ['action', 'tool', 'arguments'],
+        additionalProperties: false
+    }))
+
+const TOOL_DECISION_SCHEMA = {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    title: 'ToolDecision',
+    oneOf: [
+        {
+            title: 'Respond',
+            type: 'object',
+            properties: {
+                action: { const: 'respond' },
+                content: { type: 'string' }
+            },
+            required: ['action', 'content'],
+            additionalProperties: false
+        },
+        ...buildToolSchemas()
+    ]
+}
+
+const normalizeArguments = (value: unknown): Record<string, any> =>
+    value && typeof value === 'object' ? (value as Record<string, any>) : {}
+
+const isToolName = (value: unknown): value is ToolName =>
+    typeof value === 'string' && TOOL_NAME_SET.has(value)
+
+const isStructuredDecision = (
+    value: any
+): value is { action: 'respond'; content: string } | { action: 'tool_call'; tool: ToolName; arguments?: Record<string, any> } => {
+    if (!value || typeof value !== 'object') return false
+    if (value.action === 'respond' && typeof value.content === 'string') {
+        return true
+    }
+    if (value.action === 'tool_call' && isToolName(value.tool)) {
+        return true
+    }
+    return false
+}
+
+const toActionFromStructured = (decision: any): ToolAssistantAction | null => {
+    if (!isStructuredDecision(decision)) return null
+    if (decision.action === 'respond') {
+        return {
+            type: 'respond',
+            content: decision.content,
+            raw: JSON.stringify(decision)
+        }
+    }
+    return {
+        type: 'tool_call',
+        tool: decision.tool,
+        arguments: normalizeArguments(decision.arguments),
+        raw: JSON.stringify(decision)
+    }
+}
 
 const formatToolsForPrompt = (): string =>
     TOOL_LIST.map((tool) => {
@@ -45,6 +117,12 @@ export const buildInitialToolPrompt = (userPrompt: string): string => {
         userPrompt
     ].join('\n\n')
 }
+
+export const buildToolDecisionResponseFormat = (): ResponseFormat => ({
+    type: 'json_schema',
+    name: 'ToolDecision',
+    schema: cloneSchema(TOOL_DECISION_SCHEMA)
+})
 
 export const buildNaturalResponsePrompt = (userPrompt: string): string => {
     return [
@@ -117,6 +195,16 @@ export const parseAssistantAction = (raw: string): ToolAssistantAction => {
         content: trimmed || raw,
         raw
     }
+}
+
+export const resolveAssistantAction = (
+    response: Pick<InferenceResponse, 'text' | 'structured'>
+): ToolAssistantAction => {
+    const structuredAction = toActionFromStructured(response.structured)
+    if (structuredAction) {
+        return structuredAction
+    }
+    return parseAssistantAction(response.text)
 }
 
 
