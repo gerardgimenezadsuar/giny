@@ -15,7 +15,10 @@ const DEFAULT_SETTINGS: AppSettings = {
     notificationsEnabled: true,
     modelConfigMode: 'global',
     globalModelConfig: MODEL_DEFAULTS,
-    modelConfigs: {}
+    modelConfigs: {},
+    // Ollama settings
+    ollamaEnabled: false,
+    ollamaBaseUrl: 'http://localhost:11434'
 }
 
 const getSettingsPath = (): string => {

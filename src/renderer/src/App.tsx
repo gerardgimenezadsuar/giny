@@ -6,6 +6,7 @@ import { loadProjectsIndexAtom } from '@/stores/projects'
 import { isLoadingAtom, ragEnabledAtom, docPanelWidthAtom } from '@/stores/app'
 import { checkModelsAtom, fetchAvailableModelsAtom, selectModelAtom, refreshModelStatusAtom, activateModelAtom } from '@/stores/models'
 import { AppRouter } from "@/components"
+import { notify } from '@/hooks/useNotification'
 
 
 function App(): React.JSX.Element {
@@ -48,11 +49,22 @@ function App(): React.JSX.Element {
               if (needsLoad) setAppLoading(true)
               try {
                 await activateModel(selectedModel.id)
+              } catch (error: any) {
+                // Handle model loading error
+                const errorMessage = error?.message || `Failed to load model: ${selectedModel.name || selectedModel.id}`
+                console.error('Error loading model on startup:', error)
+                await notify(
+                  'Error Loading Model',
+                  errorMessage
+                )
+                // Don't select the model if it failed to load
+                await selectModel(null)
+                await window.settings.update({ selectedModelId: undefined })
               } finally {
                 if (needsLoad) setAppLoading(false)
               }
-            } catch {
-              // TODO: Handle error
+            } catch (error) {
+              console.error('Error checking/loading model:', error)
               setAppLoading(false)
             }
           }

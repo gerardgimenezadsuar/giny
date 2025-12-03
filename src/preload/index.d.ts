@@ -1,4 +1,4 @@
-import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo, ModelDownloadProgress, ModelDownloadResult } from '@shared/types'
+import { CpuUsage, RamInfo, Model, Conversation, ConversationSummary, Message, ModelConfig, InferenceResponse, RagIndexResult, RagSearchResult, RagStats, AppSettings, AgentStatus, RagFileInfo, ModelDownloadProgress, ModelDownloadResult, ModelLoadResult, OllamaConnectionStatus, OllamaSetupStatus } from '@shared/types'
 
 export interface IElectronAPI {
   api: {
@@ -16,7 +16,7 @@ export interface IElectronAPI {
   models: {
     checkModels: () => Promise<boolean>
     getModels: () => Promise<Model[]>
-    loadModel: (modelId: string) => Promise<boolean>
+    loadModel: (modelId: string) => Promise<ModelLoadResult>
     unloadModel: (modelId: string) => Promise<boolean>
     generateResponse: (modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
     generateResponseStream: (requestId: string, modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
@@ -62,6 +62,29 @@ export interface IElectronAPI {
     onStreamChunk: (callback: (chunk: string) => void) => () => void
     onStreamEnd: (callback: () => void) => () => void
   }
+  ollama: {
+    checkConnection: () => Promise<OllamaConnectionStatus>
+    getModels: () => Promise<Model[]>
+    pullModel: (modelName: string) => Promise<boolean>
+    deleteModel: (modelName: string) => Promise<boolean>
+    generate: (requestId: string, modelId: string, prompt: string, config: ModelConfig) => Promise<InferenceResponse>
+    chat: (requestId: string, modelId: string, messages: Array<{ role: string; content: string }>, config: ModelConfig) => Promise<InferenceResponse>
+    onPullProgress: (callback: (payload: { modelName: string; status: string; completed?: number; total?: number }) => void) => () => void
+    // Ollama Manager APIs (for bundled Ollama)
+    getStatus: () => Promise<OllamaSetupStatus>
+    initialize: (autoStart?: boolean) => Promise<OllamaSetupStatus>
+    install: () => Promise<boolean>
+    startServer: () => Promise<boolean>
+    stopServer: () => Promise<boolean>
+    onInstallProgress: (callback: (payload: { percent: number; message: string }) => void) => () => void
+    onInstallStart: (callback: () => void) => () => void
+    onInstallComplete: (callback: (payload: { version: string }) => void) => () => void
+    onInstallError: (callback: (payload: { error: string }) => void) => () => void
+    onServerStarting: (callback: () => void) => () => void
+    onServerStarted: (callback: () => void) => () => void
+    onServerError: (callback: (payload: { error: string }) => void) => () => void
+    onNeedsInstall: (callback: () => void) => () => void
+  }
 }
 
 declare global {
@@ -75,5 +98,6 @@ declare global {
     rag: IElectronAPI['rag']
     files: IElectronAPI['files']
     agent: IElectronAPI['agent']
+    ollama: IElectronAPI['ollama']
   }
 }

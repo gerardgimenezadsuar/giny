@@ -1,11 +1,18 @@
 import { atom } from 'jotai'
-import { Model, ModelConfig, InferenceResponse } from '@shared/types'
+import { Model, ModelConfig, InferenceResponse, OllamaConnectionStatus } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
 
+// Helper to check if a model is an Ollama model
+export const isOllamaModel = (modelId: string): boolean => modelId.startsWith('ollama:')
 
 export const hasModelsAtom = atom<boolean | null>(null)
 export const availableModelsAtom = atom<Model[]>([])
 export const selectedModelAtom = atom<Model | null>(null)
+
+// Ollama-specific atoms
+export const ollamaEnabledAtom = atom<boolean>(false)
+export const ollamaConnectionAtom = atom<OllamaConnectionStatus | null>(null)
+export const ollamaModelsAtom = atom<Model[]>([])
 
 export const loadedModelsAtom = atom<string[]>([])
 export const modelUsageAtom = atom<Map<string, number>>(new Map())
@@ -50,8 +57,36 @@ export const fetchAvailableModelsAtom = atom(
   null,
   async (_get, set) => {
     try {
-      const models = await window.models.getModels()
-      set(availableModelsAtom, models)
+      // Fetch local models
+      const localModels = await window.models.getModels()
+      
+      // Check if Ollama is enabled and fetch Ollama models
+      const settings = await window.settings.get()
+      let ollamaModels: Model[] = []
+      
+      if (settings?.ollamaEnabled) {
+        set(ollamaEnabledAtom, true)
+        try {
+          const connectionStatus = await window.ollama.checkConnection()
+          set(ollamaConnectionAtom, connectionStatus)
+          
+          if (connectionStatus.connected) {
+            ollamaModels = await window.ollama.getModels()
+            set(ollamaModelsAtom, ollamaModels)
+          }
+        } catch (ollamaError) {
+          console.error('Error fetching Ollama models:', ollamaError)
+          set(ollamaConnectionAtom, { connected: false, error: 'Failed to connect' })
+        }
+      } else {
+        set(ollamaEnabledAtom, false)
+        set(ollamaConnectionAtom, null)
+        set(ollamaModelsAtom, [])
+      }
+      
+      // Combine local and Ollama models
+      const allModels = [...localModels, ...ollamaModels]
+      set(availableModelsAtom, allModels)
     } catch (error) {
       console.error('Error fetching available models:', error)
       set(availableModelsAtom, [])
@@ -59,12 +94,49 @@ export const fetchAvailableModelsAtom = atom(
   }
 )
 
+// Refresh Ollama connection status
+export const checkOllamaConnectionAtom = atom(
+  null,
+  async (_get, set) => {
+    try {
+      const connectionStatus = await window.ollama.checkConnection()
+      set(ollamaConnectionAtom, connectionStatus)
+      return connectionStatus
+    } catch (error) {
+      console.error('Error checking Ollama connection:', error)
+      const status = { connected: false, error: 'Failed to connect' }
+      set(ollamaConnectionAtom, status)
+      return status
+    }
+  }
+)
+
+// Fetch only Ollama models
+export const fetchOllamaModelsAtom = atom(
+  null,
+  async (_get, set) => {
+    try {
+      const models = await window.ollama.getModels()
+      set(ollamaModelsAtom, models)
+      return models
+    } catch (error) {
+      console.error('Error fetching Ollama models:', error)
+      set(ollamaModelsAtom, [])
+      return []
+    }
+  }
+)
+
 export const selectModelAtom = atom(
   null,
-  async (_get, set, model: Model) => {
+  async (_get, set, model: Model | null) => {
     try {
       set(selectedModelAtom, model)
-      try { await window.settings.update({ selectedModelId: model.id }) } catch (e) { console.error('Error persisting selectedModelId:', e) }
+      try { 
+        await window.settings.update({ selectedModelId: model?.id || undefined }) 
+      } catch (e) { 
+        console.error('Error persisting selectedModelId:', e) 
+      }
     } catch (error) {
       console.error('Error selecting model:', error)
     }
@@ -75,8 +147,29 @@ export const activateModelAtom = atom(
   null,
   async (_get, set, modelId: string) => {
     try {
-      const success = await window.models.loadModel(modelId)
-      if (success) {
+      // Ollama models don't need to be "loaded" - they're managed by Ollama server
+      if (isOllamaModel(modelId)) {
+        // Just verify connection is available
+        const connectionStatus = await window.ollama.checkConnection()
+        if (!connectionStatus.connected) {
+          throw new Error(`Ollama is not connected: ${connectionStatus.error || 'Unknown error'}`)
+        }
+        // Add Ollama model to loaded models list so generateResponse knows it's ready
+        const currentLoaded = _get(loadedModelsAtom)
+        if (!currentLoaded.includes(modelId)) {
+          set(loadedModelsAtom, [...currentLoaded, modelId])
+        }
+        // Update usage tracking for Ollama models
+        const currentUsage = _get(modelUsageAtom)
+        const newUsage = new Map(currentUsage)
+        newUsage.set(modelId, Date.now())
+        set(modelUsageAtom, newUsage)
+        return true
+      }
+
+      // Local model loading
+      const result = await window.models.loadModel(modelId)
+      if (result.success) {
         // update loaded models list
         const loadedModels = await window.models.getLoadedModels()
         set(loadedModelsAtom, loadedModels)
@@ -86,11 +179,20 @@ export const activateModelAtom = atom(
         const newUsage = new Map(currentUsage)
         newUsage.set(modelId, Date.now())
         set(modelUsageAtom, newUsage)
+        return true
+      } else {
+        // Model loading failed - log and throw error with details
+        const errorMessage = result.error 
+          ? `${result.error.message}${result.error.details ? ` (${result.error.details})` : ''}`
+          : 'Unknown error loading model'
+        console.error('Error activating model:', errorMessage, result.error)
+        const error: any = new Error(errorMessage)
+        error.code = result.error?.code || 'MODEL_LOAD_FAILED'
+        throw error
       }
-      return success
     } catch (error) {
       console.error('Error activating model:', error)
-      return false
+      throw error
     }
   }
 )
@@ -134,9 +236,13 @@ export const generateResponseAtom = atom(
       // check if model is loaded
       const loadedModels = _get(loadedModelsAtom)
       if (!loadedModels.includes(modelId)) {
-        const loadSuccess = await set(activateModelAtom, modelId)
-        if (!loadSuccess) {
-          throw new Error(`Failed to activate model: ${modelId}`)
+        try {
+          await set(activateModelAtom, modelId)
+        } catch (loadError: any) {
+          const errorMessage = loadError?.message || `Failed to activate model: ${modelId}`
+          const enhancedError = new Error(errorMessage)
+          ;(enhancedError as any).code = loadError?.code || 'MODEL_ACTIVATION_FAILED'
+          throw enhancedError
         }
       }
       
@@ -183,7 +289,12 @@ export const generateResponseAtom = atom(
 
       let response: InferenceResponse
       try {
-        response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+        // Use Ollama API for Ollama models
+        if (isOllamaModel(modelId)) {
+          response = await window.ollama.generate(requestId, modelId, prompt, effectiveConfig)
+        } else {
+          response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+        }
       } catch (streamError) {
         const contextLimit = isContextLimitError(streamError)
         const logMessage = contextLimit
@@ -195,7 +306,12 @@ export const generateResponseAtom = atom(
         if (contextLimit) {
           throw streamError
         }
-        response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+        // Fallback for local models only
+        if (!isOllamaModel(modelId)) {
+          response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+        } else {
+          throw streamError
+        }
       }
       
       const currentUsage = _get(modelUsageAtom)

@@ -4,12 +4,14 @@ import { settingsActiveTabAtom } from '@/stores/app'
 import { GeneralSettings } from './settings/GeneralSettings'
 import { CapacitySettings } from './settings/CapacitySettings'
 import { ModelsSettings } from './settings/ModelsSettings'
+import { OllamaSettings } from './settings/OllamaSettings'
 
 
 const TABS = [
     { id: 0, title: 'General' },
     { id: 1, title: 'Models' },
-    { id: 2, title: 'Capacitat' },
+    { id: 2, title: 'Ollama' },
+    { id: 3, title: 'Capacitat' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -21,6 +23,8 @@ const renderActivePanel = (tabId: TabId) => {
         case 1:
             return <ModelsSettings />
         case 2:
+            return <OllamaSettings />
+        case 3:
             return <CapacitySettings />
         default:
             return null

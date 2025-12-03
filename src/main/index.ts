@@ -40,6 +40,23 @@ import {
     syncBundledModels,
 } from './lib'
 import { clearRag, getRagStats, indexFolder, isRagAvailable, searchRag, listRagFiles, deleteRagFile, selectFolders } from './lib/rag'
+import { 
+    checkOllamaConnection, 
+    getOllamaModels, 
+    generateOllamaResponse, 
+    chatOllama,
+    pullOllamaModel,
+    deleteOllamaModel,
+    getOllamaModelName
+} from './lib/ollama'
+import {
+    initializeOllama,
+    getOllamaStatus,
+    startOllamaServer,
+    stopOllamaServer,
+    installOllama,
+    cleanupOllama
+} from './lib/ollamaManager'
 
 dotenv.config()
 
@@ -119,8 +136,20 @@ app.whenReady().then(async () => {
   ipcMain.handle('getModels', () => getAvailableModels())
   ipcMain.handle('getLoadedModels', () => getLoadedModels())
   ipcMain.handle('loadModel', async (_, modelId: string) => {
-    const model = await loadModel(modelId)
-    return model
+    try {
+      const success = await loadModel(modelId)
+      return { success, error: null }
+    } catch (error: any) {
+      console.error('Error in loadModel IPC handler:', error)
+      return {
+        success: false,
+        error: {
+          message: error?.message || 'Unknown error loading model',
+          code: error?.code || 'UNKNOWN_ERROR',
+          details: error?.originalError?.message || error?.fallbackError?.message || undefined
+        }
+      }
+    }
   }) // TODO: Crear funció a part
   ipcMain.handle('unloadModel', (_, modelId: string) => unloadModel(modelId))
   ipcMain.handle('generateResponse', (_, modelId: string, prompt: string, config: any) => 
@@ -152,6 +181,64 @@ app.whenReady().then(async () => {
     })
   })
   ipcMain.handle('models:cancelDownload', () => cancelModelDownload())
+
+  // Ollama event handlers
+  ipcMain.handle('ollama:checkConnection', () => checkOllamaConnection())
+  ipcMain.handle('ollama:getModels', () => getOllamaModels())
+  ipcMain.handle('ollama:pullModel', async (evt, modelName: string) => {
+    return pullOllamaModel(modelName, (status, completed, total) => {
+      evt.sender.send('ollama:pullProgress', { modelName, status, completed, total })
+    })
+  })
+  ipcMain.handle('ollama:deleteModel', (_, modelName: string) => deleteOllamaModel(modelName))
+  
+  // Ollama Manager handlers (for bundled Ollama)
+  ipcMain.handle('ollama:getStatus', () => getOllamaStatus())
+  ipcMain.handle('ollama:initialize', async (_, autoStart?: boolean) => initializeOllama(autoStart))
+  ipcMain.handle('ollama:install', async (evt) => {
+    return installOllama((percent, message) => {
+      evt.sender.send('ollama:installProgress', { percent, message })
+    })
+  })
+  ipcMain.handle('ollama:startServer', () => startOllamaServer())
+  ipcMain.handle('ollama:stopServer', () => stopOllamaServer())
+  ipcMain.handle('ollama:generate', async (evt, requestId: string, modelId: string, prompt: string, config: any) => {
+    console.log('[IPC ollama:generate] Called with modelId:', modelId)
+    try {
+      const modelName = getOllamaModelName(modelId)
+      console.log('[IPC ollama:generate] Extracted model name:', modelName)
+      const response = await generateOllamaResponse(modelName, prompt, config, (token: string) => {
+        evt.sender.send('models:responseStreamChunk', { requestId, token })
+      })
+      evt.sender.send('models:responseStreamEnd', { requestId })
+      return response
+    } catch (error: any) {
+      console.error('[IPC ollama:generate] Error:', error)
+      evt.sender.send('models:responseStreamError', { 
+        requestId, 
+        message: error?.message || 'Error generating Ollama response',
+        code: 'OLLAMA_ERROR'
+      })
+      throw error
+    }
+  })
+  ipcMain.handle('ollama:chat', async (evt, requestId: string, modelId: string, messages: any[], config: any) => {
+    try {
+      const modelName = getOllamaModelName(modelId)
+      const response = await chatOllama(modelName, messages, config, (token: string) => {
+        evt.sender.send('models:responseStreamChunk', { requestId, token })
+      })
+      evt.sender.send('models:responseStreamEnd', { requestId })
+      return response
+    } catch (error: any) {
+      evt.sender.send('models:responseStreamError', { 
+        requestId, 
+        message: error?.message || 'Error in Ollama chat',
+        code: 'OLLAMA_ERROR'
+      })
+      throw error
+    }
+  })
 
   // Conversations event handlers
   ipcMain.handle('createConversation', (_, title: string, modelId: string, projectId?: string) => 
@@ -219,4 +306,15 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
+})
+
+// Cleanup Ollama on app quit
+app.on('will-quit', async (event) => {
+  event.preventDefault()
+  try {
+    await cleanupOllama()
+  } catch (error) {
+    console.error('Error during Ollama cleanup:', error)
+  }
+  app.exit()
 })
