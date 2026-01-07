@@ -1,4 +1,4 @@
-import { Model, ModelConfig, InferenceResponse } from '@shared/types'
+import { Model, ModelConfig, InferenceResponse, GenerationOptions } from '@shared/types'
 import { MODEL_DEFAULTS, MODEL_SETTINGS, DEFAULT_MAX_LOADED_MODELS, MAX_MAX_LOADED_MODELS } from '@shared/constants'
 import fs from 'fs'
 import path from 'path'
@@ -6,15 +6,17 @@ import { getAppPaths } from './fileSystem'
 import { loadSettings } from './settings'
 
 
-// TODO: add types
 interface LlamaInstance {
     loadModel: (config: any) => Promise<any>
+    createGrammarForJsonSchema?: (schema: any) => Promise<any>
 }
 
 interface NodeLlamaCpp {
     getLlama: () => Promise<LlamaInstance>
     LlamaChatSession: any
 }
+
+const cloneJson = <T>(value: T): T => JSON.parse(JSON.stringify(value ?? {}))
 
 let llamaInstance: LlamaInstance | null = null
 let nodeLlamaCpp: NodeLlamaCpp | null = null
@@ -78,6 +80,36 @@ const clearChatHistory = async (loadedModel: LoadedModel): Promise<void> => {
     } catch (resetError) {
         console.error('Error resetting model context:', resetError)
     }
+}
+
+const createGrammarForResponseFormat = async (
+    loadedModel: LoadedModel,
+    responseFormat?: GenerationOptions['responseFormat']
+): Promise<any | undefined> => {
+    if (!responseFormat || responseFormat.type !== 'json_schema') {
+        return undefined
+    }
+    const schema = responseFormat.schema
+    if (!schema || typeof schema !== 'object') {
+        return undefined
+    }
+
+    const owningModel: any = loadedModel.model
+    const owningLlama = owningModel?.llama
+
+    try {
+        if (owningLlama && typeof owningLlama.createGrammarForJsonSchema === 'function') {
+            return await owningLlama.createGrammarForJsonSchema(cloneJson(schema))
+        }
+        const fallback = await getLlamaInstance()
+        if (fallback?.createGrammarForJsonSchema) {
+            return await fallback.createGrammarForJsonSchema(cloneJson(schema))
+        }
+    } catch (error) {
+        console.error('Failed to prepare JSON schema grammar:', error)
+    }
+
+    return undefined
 }
 
 export const checkModels = async (): Promise<boolean> => {
@@ -154,23 +186,32 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         }
 
         const llama = await getLlamaInstance()
-        const baseConfig = {
+
+        type LlamaLoadConfig = {
+            modelPath: string
+            contextSize: number
+            threads: number
+            gpuLayers: number | 'auto'
+            defaultContextFlashAttention: boolean
+        }
+
+        const baseConfig: LlamaLoadConfig = {
             modelPath,
             contextSize: MODEL_SETTINGS.contextSize,
             threads: MODEL_SETTINGS.threads,
-            gpuLayers: MODEL_SETTINGS.gpuLayers,
+            gpuLayers: MODEL_SETTINGS.gpuLayers as number | 'auto',
             defaultContextFlashAttention: MODEL_SETTINGS.flashAttention
         }
-        const fallbackConfig = {
+        const fallbackConfig: LlamaLoadConfig = {
             ...baseConfig,
             contextSize: Math.min(baseConfig.contextSize, FALLBACK_CONTEXT_SIZE),
             gpuLayers: 0, // CPU-only fallback
             defaultContextFlashAttention: false
         }
-        const loadWithConfig = async (config: any) => llama.loadModel(config)
+        const loadWithConfig = async (config: LlamaLoadConfig) => llama.loadModel(config)
 
         let model: any
-        let configUsed = baseConfig
+        let configUsed: LlamaLoadConfig = baseConfig
         try {
             model = await loadWithConfig(baseConfig)
         } catch (error) {
@@ -231,9 +272,12 @@ export const generateResponse = async (
     modelId: string,
     prompt: string,
     config: ModelConfig,
-    onToken?: (token: string) => void
+    onToken?: (token: string) => void,
+    options?: GenerationOptions
 ): Promise<InferenceResponse> => {
     let loadedModel: LoadedModel | null = null
+    let structuredOutput: unknown = undefined
+    const responseFormat = options?.responseFormat
     try {
         loadedModel = await ensureModelLoaded(modelId)
         
@@ -275,6 +319,8 @@ export const generateResponse = async (
         let tokensUsed = 0
         let generatedText = ''
 
+        const grammar = await createGrammarForResponseFormat(loadedModel, responseFormat)
+
         if (onToken) {
             // streaming responses
             const response = await loadedModel.session.prompt(prompt, {
@@ -282,6 +328,7 @@ export const generateResponse = async (
                 topP: config.topP,
                 topK: config.topK,
                 maxTokens: effectiveMaxTokens,
+                grammar,
                 onTextChunk: (chunk: string) => {
                     generatedText += chunk
                     onToken(chunk)
@@ -295,11 +342,20 @@ export const generateResponse = async (
                 temperature: config.temperature,
                 topP: config.topP,
                 topK: config.topK,
-                maxTokens: effectiveMaxTokens
+                maxTokens: effectiveMaxTokens,
+                grammar
             })
             generatedText = response
             // estimate token count (approximation)
             tokensUsed = approximateTokenCount(generatedText)
+        }
+
+        if (responseFormat?.type === 'json_schema') {
+            try {
+                structuredOutput = JSON.parse(generatedText)
+            } catch (err) {
+                console.warn('Failed to parse structured response', err)
+            }
         }
         loadedModel.estimatedTokensUsed = Math.min(
             contextSize,
@@ -309,7 +365,8 @@ export const generateResponse = async (
         const inferenceResponse: InferenceResponse = {
             text: generatedText,
             tokensUsed,
-            modelId
+            modelId,
+            structured: structuredOutput
         }
         return inferenceResponse
     } catch (error) {
@@ -321,7 +378,7 @@ export const generateResponse = async (
 
             const contextLimitError: any = new Error('context_limit')
             contextLimitError.code = 'context_limit'
-            contextLimitError.originalMessage = error?.message
+            contextLimitError.originalMessage = (error as Error)?.message
             throw contextLimitError
         }
 
