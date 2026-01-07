@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
-import { Model, ModelConfig, InferenceResponse, OllamaConnectionStatus } from '@shared/types'
+import { Model, ModelConfig, InferenceResponse, OllamaConnectionStatus, GenerationOptions } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
 
 // Helper to check if a model is an Ollama model
@@ -221,15 +221,21 @@ export const unloadModelAtom = atom(
   }
 )
 
+type GenerateResponseOptions = {
+  disableStreaming?: boolean
+  responseFormat?: GenerationOptions['responseFormat']
+}
+
 export const generateResponseAtom = atom(
   null,
-  async (_get, set, modelId: string, prompt: string, config?: ModelConfig) => {
+  async (_get, set, modelId: string, prompt: string, config?: ModelConfig, options?: GenerateResponseOptions) => {
     let cleanupListeners: Array<() => void> = []
     const cleanup = () => {
       cleanupListeners.forEach(fn => fn && fn())
       cleanupListeners = []
     }
     const requestId = `stream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    const disableStreaming = options?.disableStreaming ?? false
     try {
       set(isGeneratingAtom, true)
       
@@ -266,26 +272,32 @@ export const generateResponseAtom = atom(
         }
       }
 
-      set(streamingResponseAtom, { requestId, text: '' })
-      const onChunk = window.models.onResponseStreamChunk((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        set(streamingResponseAtom, (prev) => {
-          if (prev && prev.requestId === requestId) {
-            return { requestId, text: prev.text + (payload.token || '') }
-          }
-          return { requestId, text: payload.token || '' }
+      let response: InferenceResponse
+      if (disableStreaming) {
+        response = await window.models.generateResponse(modelId, prompt, effectiveConfig, {
+          responseFormat: options?.responseFormat
         })
-      })
-      const onError = window.models.onResponseStreamError((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        console.error('Streaming error from main process:', payload.message)
-        set(streamingResponseAtom, null)
-      })
-      const onEnd = window.models.onResponseStreamEnd((payload) => {
-        if (!payload || payload.requestId !== requestId) return
-        // keep the final text in state until caller persists the message
-      })
-      cleanupListeners = [onChunk, onError, onEnd]
+      } else {
+        set(streamingResponseAtom, { requestId, text: '' })
+        const onChunk = window.models.onResponseStreamChunk((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          set(streamingResponseAtom, (prev) => {
+            if (prev && prev.requestId === requestId) {
+              return { requestId, text: prev.text + (payload.token || '') }
+            }
+            return { requestId, text: payload.token || '' }
+          })
+        })
+        const onError = window.models.onResponseStreamError((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          console.error('Streaming error from main process:', payload.message)
+          set(streamingResponseAtom, null)
+        })
+        const onEnd = window.models.onResponseStreamEnd((payload) => {
+          if (!payload || payload.requestId !== requestId) return
+          // keep the final text in state until caller persists the message
+        })
+        cleanupListeners = [onChunk, onError, onEnd]
 
       let response: InferenceResponse
       try {

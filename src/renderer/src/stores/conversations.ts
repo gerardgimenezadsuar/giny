@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 
-import { Conversation, ConversationSummary, Message, RagSearchResult } from '@shared/types'
+import { Conversation, ConversationSummary, FunctionCallResult, Message, RagSearchResult } from '@shared/types'
 import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_SETTINGS } from '@shared/constants'
 
 import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from '@/stores/models'
@@ -9,6 +9,7 @@ import { ragEnabledAtom, docPanelActiveTabAtom, docPanelOpenAtom } from '@/store
 import { selectedCitationAtom } from '@/stores/rag'
 import { pushAgentStepAtom, clearAgentStepsAtom } from '@/stores/toolActivity'
 import { notify } from '@/hooks/useNotification'
+import { buildInitialToolPrompt, buildNaturalResponsePrompt, buildToolDecisionResponseFormat, buildToolResultResponsePrompt, resolveAssistantAction } from '@/lib/toolRunner'
 
 
 const isContextLimitError = (error: any): boolean => {
@@ -467,7 +468,43 @@ export const sendUserMessageAtom = atom(
                         }
                     }
 
-                    const response = await set(generateResponseAtom, selectedModel.id, finalPrompt)
+                    const initialPrompt = buildInitialToolPrompt(finalPrompt)
+                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, undefined, {
+                        disableStreaming: true,
+                        responseFormat: buildToolDecisionResponseFormat()
+                    })
+                    const decision = resolveAssistantAction(decisionResponse)
+
+                    let finalResponseText = ''
+                    let toolsUsed: string[] | undefined
+
+                    if (decision.type === 'tool_call') {
+                        toolsUsed = [decision.tool]
+                        set(pushAgentStepAtom, { type: 'function_call', message: `Executant ${decision.tool}`, details: { functionName: decision.tool } })
+                        console.log('[ToolRunner] Executing tool', decision.tool, decision.arguments)
+
+                        let toolResult: FunctionCallResult
+                        try {
+                            const execution = await window.tools.execute(decision.tool, decision.arguments)
+                            toolResult = execution ?? { success: false, error: 'Tool returned no result' }
+                        } catch (toolError: any) {
+                            console.error('Tool execution error:', toolError)
+                            toolResult = {
+                                success: false,
+                                error: toolError?.message || 'Unknown tool execution error'
+                            }
+                        }
+
+                        set(pushAgentStepAtom, { type: 'function_call', message: `Tool ${decision.tool} completada`, details: { functionName: decision.tool, success: toolResult?.success } })
+
+                        const followUpPrompt = buildToolResultResponsePrompt(finalPrompt, decision, toolResult)
+                        const followUpResponse = await set(generateResponseAtom, selectedModel.id, followUpPrompt)
+                        finalResponseText = followUpResponse.text
+                    } else {
+                        const naturalPrompt = buildNaturalResponsePrompt(finalPrompt)
+                        const streamedResponse = await set(generateResponseAtom, selectedModel.id, naturalPrompt)
+                        finalResponseText = streamedResponse.text
+                    }
 
                     const contextForUI = lastRagResults && Array.isArray(lastRagResults) ? {
                         files: lastRagResults.map((r: any) => ({ name: (r.filePath.split(/[\\\/]/).pop() || r.filePath), weight: r.similarity, chunkIndex: r.chunkIndex, snippet: (r.content || '').slice(0, 160), content: r.content, index: `${r.filePath}#${r.chunkIndex}` })),
@@ -476,9 +513,13 @@ export const sendUserMessageAtom = atom(
 
                     const assistantMessage = {
                         role: 'assistant' as const,
-                        content: response.text,
+                        content: finalResponseText,
                         modelId: selectedModel.id,
-                        context: contextForUI || undefined
+                        context: contextForUI
+                            ? { ...contextForUI, toolsUsed }
+                            : toolsUsed
+                                ? { files: [], toolsUsed }
+                                : undefined
                     }
                     
                     await set(addMessageToConversationAtom, currentConversation.id, assistantMessage)

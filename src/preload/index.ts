@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { Conversation, Message, ModelConfig, AppSettings } from '@shared/types'
+import { Conversation, Message, ModelConfig, AppSettings, GenerationOptions } from '@shared/types'
 
 
 if (!process.contextIsolated) {
@@ -20,10 +20,10 @@ try {
     getModels: () => ipcRenderer.invoke('getModels'),
     loadModel: (modelId: string) => ipcRenderer.invoke('loadModel', modelId),
     unloadModel: (modelId: string) => ipcRenderer.invoke('unloadModel', modelId),
-    generateResponse: (modelId: string, prompt: string, config: ModelConfig) => 
-      ipcRenderer.invoke('generateResponse', modelId, prompt, config),
-    generateResponseStream: (requestId: string, modelId: string, prompt: string, config: ModelConfig) =>
-      ipcRenderer.invoke('generateResponseStream', requestId, modelId, prompt, config),
+    generateResponse: (modelId: string, prompt: string, config: ModelConfig, options?: GenerationOptions) => 
+      ipcRenderer.invoke('generateResponse', modelId, prompt, config, options),
+    generateResponseStream: (requestId: string, modelId: string, prompt: string, config: ModelConfig, options?: GenerationOptions) =>
+      ipcRenderer.invoke('generateResponseStream', requestId, modelId, prompt, config, options),
     getLoadedModels: () => ipcRenderer.invoke('getLoadedModels'),
     enforceLimit: (limit?: number) => ipcRenderer.invoke('models:enforceLimit', limit),
     downloadFromUrl: (url: string, fileName?: string) =>
@@ -148,6 +148,9 @@ try {
       ipcRenderer.on('ollama:needsInstall', listener)
       return () => ipcRenderer.removeListener('ollama:needsInstall', listener)
     },
+  contextBridge.exposeInMainWorld('tools', {
+    execute: (name: string, args?: Record<string, any>) =>
+      ipcRenderer.invoke('tools:execute', { name, args }),
   })
 } catch (error) {
   console.error(error)

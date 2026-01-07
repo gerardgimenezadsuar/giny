@@ -84,6 +84,16 @@ export const InputChat = ({
         }
     }
 
+    const handleToggleContext = async () => {
+        const nextValue = !enableRag
+        setEnableRag(nextValue)
+        try {
+            await window.settings.update({ ragContextEnabled: nextValue })
+        } catch (e) {
+            console.error('Error persisting ragContextEnabled:', e)
+        }
+    }
+
     const adjustTextareaHeight = () => {
 
         const el = textareaRef.current
@@ -157,19 +167,12 @@ export const InputChat = ({
                                     </div>
                                 )}
                             </div>
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    setEnableRag(v => !v)
-                                    try {
-                                        await window.settings.update({ ragContextEnabled: !enableRag })
-                                    } catch (e) {
-                                        console.error('Error persisting ragContextEnabled:', e)
-                                    }
-                                }}
-                                aria-pressed={enableRag}
+                            <div
+                                role="switch"
+                                tabIndex={0}
+                                onClick={handleToggleContext}
                                 title="Toggle context from indexed documents"
-                                className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 ${
+                                className={`rounded-full flex items-center px-2 py-1 transition-all duration-150 cursor-pointer ${
                                     enableRag
                                         ? 'bg-blue-50 border border-blue-200 text-blue-700'
                                         : 'bg-transparent border border-transparent text-gray-400 hover:bg-gray-100'
@@ -179,7 +182,7 @@ export const InputChat = ({
                                 {enableRag && (
                                     <span className="text-sm mx-2">{projectContextLabel ? 'Context del projecte' : 'Context'}</span>
                                 )}
-                            </button>
+                            </div>
                         </div>
 
                         {projectContextLabel && (
