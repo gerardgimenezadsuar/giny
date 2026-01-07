@@ -148,6 +148,8 @@ try {
       ipcRenderer.on('ollama:needsInstall', listener)
       return () => ipcRenderer.removeListener('ollama:needsInstall', listener)
     },
+  })
+
   contextBridge.exposeInMainWorld('tools', {
     execute: (name: string, args?: Record<string, any>) =>
       ipcRenderer.invoke('tools:execute', { name, args }),

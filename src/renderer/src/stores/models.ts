@@ -298,31 +298,30 @@ export const generateResponseAtom = atom(
           // keep the final text in state until caller persists the message
         })
         cleanupListeners = [onChunk, onError, onEnd]
-
-      let response: InferenceResponse
-      try {
-        // Use Ollama API for Ollama models
-        if (isOllamaModel(modelId)) {
-          response = await window.ollama.generate(requestId, modelId, prompt, effectiveConfig)
-        } else {
-          response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
-        }
-      } catch (streamError) {
-        const contextLimit = isContextLimitError(streamError)
-        const logMessage = contextLimit
-          ? 'Streaming generation failed: context window is full'
-          : 'Streaming generation failed, falling back to non-streaming:'
-        console.error(logMessage, streamError)
-        set(streamingResponseAtom, null)
-        cleanup()
-        if (contextLimit) {
-          throw streamError
-        }
-        // Fallback for local models only
-        if (!isOllamaModel(modelId)) {
-          response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
-        } else {
-          throw streamError
+        try {
+          // Use Ollama API for Ollama models
+          if (isOllamaModel(modelId)) {
+            response = await window.ollama.generate(requestId, modelId, prompt, effectiveConfig)
+          } else {
+            response = await window.models.generateResponseStream(requestId, modelId, prompt, effectiveConfig)
+          }
+        } catch (streamError) {
+          const contextLimit = isContextLimitError(streamError)
+          const logMessage = contextLimit
+            ? 'Streaming generation failed: context window is full'
+            : 'Streaming generation failed, falling back to non-streaming:'
+          console.error(logMessage, streamError)
+          set(streamingResponseAtom, null)
+          cleanup()
+          if (contextLimit) {
+            throw streamError
+          }
+          // Fallback for local models only
+          if (!isOllamaModel(modelId)) {
+            response = await window.models.generateResponse(modelId, prompt, effectiveConfig)
+          } else {
+            throw streamError
+          }
         }
       }
       
