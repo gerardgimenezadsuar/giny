@@ -1,10 +1,43 @@
 import { app, BrowserWindow } from 'electron'
-import { ElectronOllama } from 'electron-ollama'
 import path from 'path'
 
-let ollamaInstance: ElectronOllama | null = null
+type ElectronOllamaInstance = any
+type ElectronOllamaCtor = new (options: { basePath: string }) => ElectronOllamaInstance
+
+let ElectronOllamaClass: ElectronOllamaCtor | null = null
+let ollamaInstance: ElectronOllamaInstance | null = null
 let isOllamaStarting = false
 let ollamaStartPromise: Promise<boolean> | null = null
+
+const getElectronOllamaCtor = (): ElectronOllamaCtor => {
+    if (ElectronOllamaClass) return ElectronOllamaClass
+
+    try {
+        // electron-vite suele externalizar dependencias y compilar a CJS; `require` existe en runtime.
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const mod = require('electron-ollama')
+
+        const ctor =
+            (mod && mod.ElectronOllama) ||
+            (mod && mod.default && (mod.default.ElectronOllama || mod.default)) ||
+            mod
+
+        if (!ctor) {
+            throw new Error('electron-ollama loaded but no constructor export was found')
+        }
+
+        ElectronOllamaClass = ctor as ElectronOllamaCtor
+        return ElectronOllamaClass
+    } catch (error: any) {
+        const message = error?.message || String(error)
+        const e = new Error(
+            `Could not load 'electron-ollama'. ` +
+            `Reinstall dependencies or disable Ollama embeded. Log: ${message}`
+        )
+        ;(e as any).code = 'ELECTRON_OLLAMA_MISSING'
+        throw e
+    }
+}
 
 // Get the path where Ollama binaries will be stored
 const getOllamaBasePath = (): string => {
@@ -12,9 +45,10 @@ const getOllamaBasePath = (): string => {
 }
 
 // Initialize the Ollama instance
-const getOllamaInstance = (): ElectronOllama => {
+const getOllamaInstance = (): ElectronOllamaInstance => {
     if (!ollamaInstance) {
-        ollamaInstance = new ElectronOllama({
+        const Ctor = getElectronOllamaCtor()
+        ollamaInstance = new Ctor({
             basePath: getOllamaBasePath()
         })
     }
