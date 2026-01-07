@@ -29,10 +29,11 @@ export const docPanelActiveTabAtom = atom<DocPanelTabId>(0)
 export const docPanelWidthAtom = atom<number>(420)
 
 // settings
-export type SettingsTabId = 0 | 1 | 2
+export type SettingsTabId = 0 | 1 | 2 | 3
 export const SETTINGS_TABS = {
 	general: 0,
 	models: 1,
-	capacity: 2,
+	ollama: 2,
+	capacity: 3,
 } as const
 export const settingsActiveTabAtom = atom<SettingsTabId>(0)

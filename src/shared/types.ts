@@ -11,11 +11,44 @@ export interface RamInfo {
 }
 
 // Model types
+export type ModelBackend = 'local' | 'ollama'
+
 export interface Model {
     id: string
     name: string
     path?: string
     size?: number
+    backend?: ModelBackend
+}
+
+// Ollama types
+export interface OllamaModel {
+    name: string
+    model: string
+    modified_at: string
+    size: number
+    digest: string
+    details: {
+        parent_model: string
+        format: string
+        family: string
+        families: string[]
+        parameter_size: string
+        quantization_level: string
+    }
+}
+
+export interface OllamaConnectionStatus {
+    connected: boolean
+    version?: string
+    error?: string
+}
+
+export interface OllamaSetupStatus {
+    isInstalled: boolean
+    isRunning: boolean
+    version?: string
+    error?: string
 }
 
 export interface ModelDownloadProgress {
@@ -62,6 +95,15 @@ export interface InferenceResponse {
     tokensUsed: number
     modelId: string
     structured?: unknown
+}
+
+export interface ModelLoadResult {
+    success: boolean
+    error: {
+        message: string
+        code: string
+        details?: string
+    } | null
 }
 
 // Chat types
@@ -206,4 +248,7 @@ export interface AppSettings {
     modelConfigMode?: 'global' | 'perModel'
     globalModelConfig?: ModelConfig
     modelConfigs?: Record<string, ModelConfig>
+    // Ollama settings
+    ollamaEnabled?: boolean
+    ollamaBaseUrl?: string
 }

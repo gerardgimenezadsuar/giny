@@ -133,3 +133,50 @@ export const SettingsSlider = ({ label, description, min, max, step = 1, value, 
 		</div>
 	)
 }
+
+type SettingsInputProps = {
+	label: string
+	description?: string
+	value: string
+	onChange: (value: string) => void
+	placeholder?: string
+	className?: string
+	showSaveButton?: boolean
+	onSave?: () => void | Promise<void>
+	saveDisabled?: boolean
+	saveLabel?: string
+}
+
+export const SettingsInput = ({ label, description, value, onChange, placeholder, className, showSaveButton, onSave, saveDisabled, saveLabel }: SettingsInputProps) => {
+	return (
+		<div className={`col-span-2 grid items-start gap-x-8 gap-y-1 ${className ?? ''}`} style={{ gridTemplateColumns: 'minmax(22rem, 32rem) 1fr' }}>
+			<div className="py-3">
+				<div className="font-medium text-gray-600">{label}</div>
+				{description && (
+					<p className="text-sm text-gray-500 max-w-[60ch] pr-6 mt-1">{description}</p>
+				)}
+			</div>
+			<div className="py-3">
+				<div className="flex items-center gap-3">
+					<input
+						type="text"
+						value={value}
+						onChange={(e) => onChange(e.target.value)}
+						placeholder={placeholder}
+						className="w-72 px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+					/>
+					{showSaveButton && (
+						<button
+							type="button"
+							disabled={!!saveDisabled}
+							onClick={onSave}
+							className={`h-8 px-3 font-medium rounded-md transition-colors ${saveDisabled ? 'text-gray-500' : 'bg-blue-700 text-white hover:bg-blue-800'}`}
+						>
+							{saveLabel ?? 'Guardar'}
+						</button>
+					)}
+				</div>
+			</div>
+		</div>
+	)
+}

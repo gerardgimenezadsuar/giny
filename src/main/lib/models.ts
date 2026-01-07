@@ -163,6 +163,15 @@ export const getAvailableModels = async (): Promise<Model[]> => {
     }
 }
 
+// Check if model name suggests it's a vision-capable model
+const isVisionModel = (modelId: string): boolean => {
+    const lowerId = modelId.toLowerCase()
+    // Check for common vision model indicators
+    return lowerId.includes('ministral-3') || 
+           lowerId.includes('vision') || 
+           lowerId.includes('multimodal')
+}
+
 export const loadModel = async (modelId: string): Promise<boolean> => {
     try {
         // check if the model is already loaded
@@ -170,6 +179,11 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             const loadedModel = loadedModels.get(modelId)!
             loadedModel.lastUsed = Date.now()
             return true
+        }
+
+        // Check for vision-capable models and warn
+        if (isVisionModel(modelId)) {
+            console.warn(`Warning: ${modelId} appears to be a vision-capable model. Vision models may not be fully supported by node-llama-cpp.`)
         }
 
         // unload least used model if memory limit is reached
@@ -182,7 +196,26 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         const modelPath = path.join(modelsPath, `${modelId}.gguf`)
         
         if (!fs.existsSync(modelPath)) {
-            throw new Error(`Model file not found: ${modelPath}`)
+            const error = new Error(`Model file not found: ${modelPath}`)
+            ;(error as any).code = 'MODEL_NOT_FOUND'
+            throw error
+        }
+
+        // Check if file is readable and has content
+        try {
+            const stats = fs.statSync(modelPath)
+            if (stats.size === 0) {
+                const error = new Error(`Model file is empty: ${modelPath}`)
+                ;(error as any).code = 'MODEL_FILE_EMPTY'
+                throw error
+            }
+        } catch (statError: any) {
+            if (statError.code !== 'MODEL_FILE_EMPTY') {
+                const error = new Error(`Cannot access model file: ${modelPath}. ${statError.message}`)
+                ;(error as any).code = 'MODEL_FILE_ACCESS_ERROR'
+                throw error
+            }
+            throw statError
         }
 
         const llama = await getLlamaInstance()
@@ -214,22 +247,63 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
         let configUsed: LlamaLoadConfig = baseConfig
         try {
             model = await loadWithConfig(baseConfig)
-        } catch (error) {
+        } catch (error: any) {
             if (isOutOfDeviceMemoryError(error)) {
                 console.warn('GPU out of memory loading model, retrying with CPU and smaller context')
-                model = await loadWithConfig(fallbackConfig)
-                configUsed = fallbackConfig
+                try {
+                    model = await loadWithConfig(fallbackConfig)
+                    configUsed = fallbackConfig
+                } catch (fallbackError: any) {
+                    const enhancedError = new Error(
+                        `Failed to load model ${modelId}. GPU out of memory and CPU fallback also failed. ` +
+                        `Original error: ${error.message}. Fallback error: ${fallbackError.message}`
+                    )
+                    ;(enhancedError as any).code = 'MODEL_LOAD_FAILED'
+                    ;(enhancedError as any).originalError = error
+                    ;(enhancedError as any).fallbackError = fallbackError
+                    throw enhancedError
+                }
             } else {
-                throw error
+                // Enhance error message with more context
+                const errorMessage = error?.message || 'Unknown error'
+                const enhancedError = new Error(
+                    `Failed to load model ${modelId}: ${errorMessage}. ` +
+                    `This may be due to: incompatible model format, corrupted file, or unsupported model architecture. ` +
+                    (isVisionModel(modelId) 
+                        ? `Note: This appears to be a vision-capable model, which may not be fully supported by node-llama-cpp.`
+                        : '')
+                )
+                ;(enhancedError as any).code = 'MODEL_LOAD_FAILED'
+                ;(enhancedError as any).originalError = error
+                throw enhancedError
             }
         }
 
         // create context and session - llama cpp docs for more info
-        const context = await model.createContext()
-        const { LlamaChatSession } = await initNodeLlamaCpp()
-        const session = new LlamaChatSession({
-            contextSequence: context.getSequence()
-        })
+        let context: any
+        let session: any
+        try {
+            context = await model.createContext()
+            const { LlamaChatSession } = await initNodeLlamaCpp()
+            session = new LlamaChatSession({
+                contextSequence: context.getSequence()
+            })
+        } catch (error: any) {
+            // Clean up model if context creation fails
+            try {
+                if (model && typeof model.dispose === 'function') {
+                    await model.dispose()
+                }
+            } catch (disposeError) {
+                console.error('Error disposing model after context creation failure:', disposeError)
+            }
+            const enhancedError = new Error(
+                `Failed to create context/session for model ${modelId}: ${error?.message || 'Unknown error'}`
+            )
+            ;(enhancedError as any).code = 'CONTEXT_CREATION_FAILED'
+            ;(enhancedError as any).originalError = error
+            throw enhancedError
+        }
 
         loadedModels.set(modelId, {
             model,
@@ -242,9 +316,10 @@ export const loadModel = async (modelId: string): Promise<boolean> => {
             estimatedTokensUsed: 0
         })
         return true
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error loading model:', error)
-        return false
+        // Re-throw the error so it can be caught and handled by the caller
+        throw error
     }
 }
 
@@ -369,7 +444,7 @@ export const generateResponse = async (
             structured: structuredOutput
         }
         return inferenceResponse
-    } catch (error) {
+    } catch (error: any) {
         if (loadedModel && isContextLimitError(error)) {
             console.warn('Context window is full; resetting chat history for model', modelId)
             // The context window is full. Reset the chat history to free KV slots for the next request.

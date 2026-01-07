@@ -88,6 +88,66 @@ try {
     showInFolder: (filePath: string) => ipcRenderer.invoke('files:showInFolder', filePath),
     getFolderSize: (folderPath: string) => ipcRenderer.invoke('files:getFolderSize', folderPath),
   })
+  contextBridge.exposeInMainWorld('ollama', {
+    checkConnection: () => ipcRenderer.invoke('ollama:checkConnection'),
+    getModels: () => ipcRenderer.invoke('ollama:getModels'),
+    pullModel: (modelName: string) => ipcRenderer.invoke('ollama:pullModel', modelName),
+    deleteModel: (modelName: string) => ipcRenderer.invoke('ollama:deleteModel', modelName),
+    generate: (requestId: string, modelId: string, prompt: string, config: any) =>
+      ipcRenderer.invoke('ollama:generate', requestId, modelId, prompt, config),
+    chat: (requestId: string, modelId: string, messages: any[], config: any) =>
+      ipcRenderer.invoke('ollama:chat', requestId, modelId, messages, config),
+    onPullProgress: (callback: (payload: { modelName: string; status: string; completed?: number; total?: number }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: any) => callback(payload)
+      ipcRenderer.on('ollama:pullProgress', listener)
+      return () => ipcRenderer.removeListener('ollama:pullProgress', listener)
+    },
+    // Ollama Manager APIs (for bundled Ollama)
+    getStatus: () => ipcRenderer.invoke('ollama:getStatus'),
+    initialize: (autoStart?: boolean) => ipcRenderer.invoke('ollama:initialize', autoStart),
+    install: () => ipcRenderer.invoke('ollama:install'),
+    startServer: () => ipcRenderer.invoke('ollama:startServer'),
+    stopServer: () => ipcRenderer.invoke('ollama:stopServer'),
+    onInstallProgress: (callback: (payload: { percent: number; message: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: any) => callback(payload)
+      ipcRenderer.on('ollama:installProgress', listener)
+      return () => ipcRenderer.removeListener('ollama:installProgress', listener)
+    },
+    onInstallStart: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('ollama:installStart', listener)
+      return () => ipcRenderer.removeListener('ollama:installStart', listener)
+    },
+    onInstallComplete: (callback: (payload: { version: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: any) => callback(payload)
+      ipcRenderer.on('ollama:installComplete', listener)
+      return () => ipcRenderer.removeListener('ollama:installComplete', listener)
+    },
+    onInstallError: (callback: (payload: { error: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: any) => callback(payload)
+      ipcRenderer.on('ollama:installError', listener)
+      return () => ipcRenderer.removeListener('ollama:installError', listener)
+    },
+    onServerStarting: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('ollama:serverStarting', listener)
+      return () => ipcRenderer.removeListener('ollama:serverStarting', listener)
+    },
+    onServerStarted: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('ollama:serverStarted', listener)
+      return () => ipcRenderer.removeListener('ollama:serverStarted', listener)
+    },
+    onServerError: (callback: (payload: { error: string }) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: any) => callback(payload)
+      ipcRenderer.on('ollama:serverError', listener)
+      return () => ipcRenderer.removeListener('ollama:serverError', listener)
+    },
+    onNeedsInstall: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('ollama:needsInstall', listener)
+      return () => ipcRenderer.removeListener('ollama:needsInstall', listener)
+    },
   contextBridge.exposeInMainWorld('tools', {
     execute: (name: string, args?: Record<string, any>) =>
       ipcRenderer.invoke('tools:execute', { name, args }),
