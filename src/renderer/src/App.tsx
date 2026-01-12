@@ -37,9 +37,15 @@ function App(): React.JSX.Element {
         if (settings?.docPanelWidth !== undefined) {
           setDocPanelWidth(settings.docPanelWidth)
         }
-        if (settings?.selectedModelId) {
-          const models = await window.models.getModels()
-          const selectedModel = models.find(m => m.id === settings.selectedModelId)
+        // Restore selection (supports both local + Ollama models)
+        const localModels = await window.models.getModels()
+        const ollamaModels = await window.ollama.getModels().catch(() => [])
+        const allModels = [...localModels, ...ollamaModels]
+
+        // If no persisted selection, prefer Ollama by default when available
+        const initialModelId = settings?.selectedModelId || (ollamaModels[0]?.id ?? null)
+        if (initialModelId) {
+          const selectedModel = allModels.find(m => m.id === initialModelId)
           if (selectedModel) {
             await selectModel(selectedModel)
 

@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 
-import { Conversation, ConversationSummary, FunctionCallResult, Message, RagSearchResult } from '@shared/types'
-import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_SETTINGS } from '@shared/constants'
+import { Conversation, ConversationSummary, FunctionCallResult, Message, ModelConfig, RagSearchResult } from '@shared/types'
+import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_DEFAULTS, MODEL_SETTINGS } from '@shared/constants'
 
 import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from '@/stores/models'
 import { projectsIndexAtom } from '@/stores/projects'
@@ -469,7 +469,12 @@ export const sendUserMessageAtom = atom(
                     }
 
                     const initialPrompt = buildInitialToolPrompt(finalPrompt)
-                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, undefined, {
+                    const decisionConfig: ModelConfig = {
+                        ...MODEL_DEFAULTS,
+                        temperature: 0,
+                        maxTokens: 256
+                    }
+                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, decisionConfig, {
                         disableStreaming: true,
                         responseFormat: buildToolDecisionResponseFormat()
                     })

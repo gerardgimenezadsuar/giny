@@ -10,7 +10,6 @@ export const availableModelsAtom = atom<Model[]>([])
 export const selectedModelAtom = atom<Model | null>(null)
 
 // Ollama-specific atoms
-export const ollamaEnabledAtom = atom<boolean>(false)
 export const ollamaConnectionAtom = atom<OllamaConnectionStatus | null>(null)
 export const ollamaModelsAtom = atom<Model[]>([])
 
@@ -60,27 +59,21 @@ export const fetchAvailableModelsAtom = atom(
       // Fetch local models
       const localModels = await window.models.getModels()
       
-      // Check if Ollama is enabled and fetch Ollama models
-      const settings = await window.settings.get()
+      // Always try to fetch Ollama models (Ollama is the default backend now)
       let ollamaModels: Model[] = []
-      
-      if (settings?.ollamaEnabled) {
-        set(ollamaEnabledAtom, true)
-        try {
-          const connectionStatus = await window.ollama.checkConnection()
-          set(ollamaConnectionAtom, connectionStatus)
-          
-          if (connectionStatus.connected) {
-            ollamaModels = await window.ollama.getModels()
-            set(ollamaModelsAtom, ollamaModels)
-          }
-        } catch (ollamaError) {
-          console.error('Error fetching Ollama models:', ollamaError)
-          set(ollamaConnectionAtom, { connected: false, error: 'Failed to connect' })
+      try {
+        const connectionStatus = await window.ollama.checkConnection()
+        set(ollamaConnectionAtom, connectionStatus)
+
+        if (connectionStatus.connected) {
+          ollamaModels = await window.ollama.getModels()
+          set(ollamaModelsAtom, ollamaModels)
+        } else {
+          set(ollamaModelsAtom, [])
         }
-      } else {
-        set(ollamaEnabledAtom, false)
-        set(ollamaConnectionAtom, null)
+      } catch (ollamaError) {
+        console.error('Error fetching Ollama models:', ollamaError)
+        set(ollamaConnectionAtom, { connected: false, error: 'Failed to connect' })
         set(ollamaModelsAtom, [])
       }
       
@@ -274,9 +267,15 @@ export const generateResponseAtom = atom(
 
       let response: InferenceResponse
       if (disableStreaming) {
-        response = await window.models.generateResponse(modelId, prompt, effectiveConfig, {
-          responseFormat: options?.responseFormat
-        })
+        // Non-streaming: route to Ollama when needed (note: responseFormat is only supported for local GGUF models)
+        if (isOllamaModel(modelId)) {
+          const nonStreamRequestId = `nostream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+          response = await window.ollama.generate(nonStreamRequestId, modelId, prompt, effectiveConfig)
+        } else {
+          response = await window.models.generateResponse(modelId, prompt, effectiveConfig, {
+            responseFormat: options?.responseFormat
+          })
+        }
       } else {
         set(streamingResponseAtom, { requestId, text: '' })
         const onChunk = window.models.onResponseStreamChunk((payload) => {

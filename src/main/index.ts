@@ -130,6 +130,15 @@ app.whenReady().then(async () => {
     // continue anyway, but log the error
   }
 
+  // Start bundled Ollama by default (best-effort, do not block app startup)
+  ;(async () => {
+    try {
+      await initializeOllama(true)
+    } catch (error) {
+      console.warn('Ollama auto-initialize failed (continuing without Ollama):', error)
+    }
+  })()
+
   // System info event handlers
   ipcMain.handle('getCpuUsage', () => getCpuUsage())
   ipcMain.handle('getRamInfo', () => getRamInfo())

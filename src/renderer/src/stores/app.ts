@@ -33,7 +33,6 @@ export type SettingsTabId = 0 | 1 | 2 | 3
 export const SETTINGS_TABS = {
 	general: 0,
 	models: 1,
-	ollama: 2,
-	capacity: 3,
+	capacity: 2,
 } as const
 export const settingsActiveTabAtom = atom<SettingsTabId>(0)

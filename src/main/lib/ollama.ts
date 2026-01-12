@@ -1,17 +1,9 @@
 import { Model, ModelConfig, InferenceResponse, OllamaModel, OllamaConnectionStatus } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
-import { loadSettings } from './settings'
 
 const DEFAULT_OLLAMA_URL = 'http://localhost:11434'
 
-const getOllamaBaseUrl = async (): Promise<string> => {
-    try {
-        const settings = await loadSettings()
-        return settings.ollamaBaseUrl || DEFAULT_OLLAMA_URL
-    } catch {
-        return DEFAULT_OLLAMA_URL
-    }
-}
+const getOllamaBaseUrl = async (): Promise<string> => DEFAULT_OLLAMA_URL
 
 export const checkOllamaConnection = async (): Promise<OllamaConnectionStatus> => {
     try {

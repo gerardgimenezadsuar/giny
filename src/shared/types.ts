@@ -248,7 +248,4 @@ export interface AppSettings {
     modelConfigMode?: 'global' | 'perModel'
     globalModelConfig?: ModelConfig
     modelConfigs?: Record<string, ModelConfig>
-    // Ollama settings
-    ollamaEnabled?: boolean
-    ollamaBaseUrl?: string
 }
