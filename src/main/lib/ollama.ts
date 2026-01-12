@@ -33,6 +33,11 @@ export const checkOllamaConnection = async (): Promise<OllamaConnectionStatus> =
 }
 
 export const getOllamaModels = async (): Promise<Model[]> => {
+    const status = await checkOllamaConnection()
+    if (!status.connected) {
+        return []
+    }
+
     try {
         const baseUrl = await getOllamaBaseUrl()
         const response = await fetch(`${baseUrl}/api/tags`, {
@@ -54,7 +59,11 @@ export const getOllamaModels = async (): Promise<Model[]> => {
             size: Math.round((m.size / (1024 * 1024 * 1024)) * 100) / 100, // Convert to GB
             backend: 'ollama' as const
         }))
-    } catch (error) {
+    } catch (error: any) {
+        const message = error?.message || ''
+        if (message.includes('ECONNREFUSED') || message.includes('fetch failed')) {
+            return []
+        }
         console.error('Error fetching Ollama models:', error)
         return []
     }
