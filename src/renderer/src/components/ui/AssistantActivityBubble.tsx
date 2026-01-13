@@ -87,10 +87,18 @@ export const AssistantActivityBubble = ({ tools = [], waitingForAnswer = false }
             return `Utilitzant ${currentRunning.name}...`
         }
 
-        if (ragEnabled && agentSteps.length > 0) {
+        if (agentSteps.length > 0) {
             const last = agentSteps[agentSteps.length - 1] as any
             const details = last?.details || {}
-            if (last?.type === 'rag') {
+            if (last?.type === 'function_call') {
+                if (typeof last.message === 'string' && last.message.trim().length > 0) {
+                    return last.message
+                }
+                const fnName = details.functionName || details.toolName
+                return fnName ? `Executant la funció ${fnName}...` : 'Executant una funció...'
+            }
+
+            if (ragEnabled && last?.type === 'rag') {
                 const fn = Array.isArray(details.functionNames) ? details.functionNames : []
                 if (details.step === 1) {
                     if (fn.length > 0) {
@@ -108,6 +116,7 @@ export const AssistantActivityBubble = ({ tools = [], waitingForAnswer = false }
                 }
             }
         }
+
         // fallback message
         return `Generant resposta...`
     }, [currentRunning?.name, ragEnabled, agentSteps])
