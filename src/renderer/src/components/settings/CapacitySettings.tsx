@@ -30,6 +30,8 @@ export const CapacitySettings = () => {
         1 * 1024 * 1024 * 1024,     // 1 GB
         2 * 1024 * 1024 * 1024,     // 2 GB
         4 * 1024 * 1024 * 1024,     // 4 GB
+        20 * 1024 * 1024 * 1024,    // 20 GB
+        50 * 1024 * 1024 * 1024,    // 50 GB
     ]), [])
 
     const loadContextCap = useCallback(async () => {
@@ -79,10 +81,16 @@ export const CapacitySettings = () => {
             <SettingsSelector
                 label="Límit de context de RAG"
                 description="Màxima capacitat d'espai dels documents indexats de la funcionalitat de RAG."
-                options={contextCapOptions.map(bytes => ({ 
-                    value: bytes, 
-                    label: formatBytes(bytes) 
-                }))}
+                options={contextCapOptions.map(bytes => {
+                    let label = formatBytes(bytes)
+                    if (bytes === 20 * 1024 * 1024 * 1024 || bytes === 50 * 1024 * 1024 * 1024) {
+                        label += ' (especial)'
+                    }
+                    return {
+                        value: bytes,
+                        label
+                    }
+                })}
                 selectedValue={contextCap}
                 onChange={(val) => {
                     const next = Number(val)
