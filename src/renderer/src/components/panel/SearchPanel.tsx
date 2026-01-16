@@ -6,6 +6,8 @@ import { RagSearchResult } from '@shared/types'
 import { selectedCitationAtom } from '@/stores/rag'
 import { docPanelActiveTabAtom } from '@/stores/app'
 import { getLastFolder } from '@renderer/func'
+import { highlightQueryInText } from '@renderer/lib/highlight'
+
 
 const DEBOUNCE_MS = 300
 const MIN_QUERY_LENGTH = 3
@@ -223,6 +225,7 @@ export const SearchPanel = () => {
                 onViewFragment={() => handleViewFragment(result)}
                 onCopy={() => handleCopyContent(result.content)}
                 onOpenFile={() => handleOpenFile(result.filePath)}
+                searchQuery={query}
               />
             ))}
             {hasMoreResults && (
@@ -254,7 +257,6 @@ export const SearchPanel = () => {
   )
 }
 
-
 interface SearchResultCardProps {
   result: RagSearchResult
   index: number
@@ -263,6 +265,7 @@ interface SearchResultCardProps {
   onViewFragment: () => void
   onCopy: () => void
   onOpenFile: () => void
+  searchQuery: string
 }
 
 const SearchResultCard = ({
@@ -272,11 +275,13 @@ const SearchResultCard = ({
   onToggleExpand,
   onViewFragment,
   onCopy,
-  onOpenFile
+  onOpenFile,
+  searchQuery
 }: SearchResultCardProps) => {
   const fileName = getLastFolder(result.filePath)
   const preview = result.content.slice(0, 200).trim()
   const hasMore = result.content.length > 200
+  const textToShow = isExpanded ? result.content : preview
 
   return (
     <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 hover:border-gray-300 transition-colors">
@@ -304,7 +309,7 @@ const SearchResultCard = ({
         onClick={onToggleExpand}
       >
         <pre className="whitespace-pre-wrap font-sans text-xs">
-          {isExpanded ? result.content : preview}
+          {highlightQueryInText(textToShow, searchQuery)}
           {!isExpanded && hasMore && (
             <span className="text-blue-500 ml-1">... veure més</span>
           )}
