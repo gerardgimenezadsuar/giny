@@ -13,7 +13,6 @@ const getElectronOllamaCtor = (): ElectronOllamaCtor => {
     if (ElectronOllamaClass) return ElectronOllamaClass
 
     try {
-        // electron-vite suele externalizar dependencias y compilar a CJS; `require` existe en runtime.
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const mod = require('electron-ollama')
 

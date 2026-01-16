@@ -26,7 +26,7 @@ export const DEFAULT_CONTEXT_CAP = 1 * 1024 * 1024 * 1024 // 1 GB
 
 export const DEFAULT_RAG_TOP_K = 5
 export const MIN_RAG_TOP_K = 2
-export const MAX_RAG_TOP_K = 7
+export const MAX_RAG_TOP_K = 15
 
 export const MAIN_VIEWS = {
     main: 'main',

@@ -64,6 +64,11 @@ export const GeneralSettings = () => {
 				saveLabel={saveLabel}
 				onSave={handleSaveRagTopK}
 			/>
+			{ragTopK >= 8 && (
+				<p className="col-span-2 text-xs text-red-600 mb-2">
+					Valors tan elevats estan pensats per a ocasions especials i poden augmentar el temps de resposta i el consum de recursos.
+				</p>
+			)}
 			
 			<SettingsToggle
                 label='Notificacions'

@@ -1,17 +1,9 @@
 import { Model, ModelConfig, InferenceResponse, OllamaModel, OllamaConnectionStatus } from '@shared/types'
 import { MODEL_DEFAULTS } from '@shared/constants'
-import { loadSettings } from './settings'
 
 const DEFAULT_OLLAMA_URL = 'http://localhost:11434'
 
-const getOllamaBaseUrl = async (): Promise<string> => {
-    try {
-        const settings = await loadSettings()
-        return settings.ollamaBaseUrl || DEFAULT_OLLAMA_URL
-    } catch {
-        return DEFAULT_OLLAMA_URL
-    }
-}
+const getOllamaBaseUrl = async (): Promise<string> => DEFAULT_OLLAMA_URL
 
 export const checkOllamaConnection = async (): Promise<OllamaConnectionStatus> => {
     try {
@@ -41,6 +33,11 @@ export const checkOllamaConnection = async (): Promise<OllamaConnectionStatus> =
 }
 
 export const getOllamaModels = async (): Promise<Model[]> => {
+    const status = await checkOllamaConnection()
+    if (!status.connected) {
+        return []
+    }
+
     try {
         const baseUrl = await getOllamaBaseUrl()
         const response = await fetch(`${baseUrl}/api/tags`, {
@@ -62,7 +59,11 @@ export const getOllamaModels = async (): Promise<Model[]> => {
             size: Math.round((m.size / (1024 * 1024 * 1024)) * 100) / 100, // Convert to GB
             backend: 'ollama' as const
         }))
-    } catch (error) {
+    } catch (error: any) {
+        const message = error?.message || ''
+        if (message.includes('ECONNREFUSED') || message.includes('fetch failed')) {
+            return []
+        }
         console.error('Error fetching Ollama models:', error)
         return []
     }

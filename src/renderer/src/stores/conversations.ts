@@ -1,7 +1,7 @@
 import { atom } from 'jotai'
 
-import { Conversation, ConversationSummary, FunctionCallResult, Message, RagSearchResult } from '@shared/types'
-import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_SETTINGS } from '@shared/constants'
+import { Conversation, ConversationSummary, FunctionCallResult, Message, ModelConfig, RagSearchResult } from '@shared/types'
+import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K, MIN_RAG_TOP_K, MODEL_DEFAULTS, MODEL_SETTINGS } from '@shared/constants'
 
 import { selectedModelAtom, generateResponseAtom, streamingResponseAtom } from '@/stores/models'
 import { projectsIndexAtom } from '@/stores/projects'
@@ -44,6 +44,11 @@ const capRagResultsToBudget = (results: RagSearchResult[]): RagSearchResult[] =>
     return selected
 }
 
+const TOOL_STATUS_MESSAGES: Record<string, string> = {
+    save_word_file: 'Creant document Word a l’escriptori...',
+    list_directory_files: 'Inspeccionant el contingut de la carpeta indicada...',
+    fetch_url: 'Consultant la pàgina web indicada...'
+}
 
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
 export const currentConversationAtom = atom<Conversation | null>(null)
@@ -469,7 +474,12 @@ export const sendUserMessageAtom = atom(
                     }
 
                     const initialPrompt = buildInitialToolPrompt(finalPrompt)
-                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, undefined, {
+                    const decisionConfig: ModelConfig = {
+                        ...MODEL_DEFAULTS,
+                        temperature: 0,
+                        maxTokens: 256
+                    }
+                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, decisionConfig, {
                         disableStreaming: true,
                         responseFormat: buildToolDecisionResponseFormat()
                     })
@@ -480,7 +490,14 @@ export const sendUserMessageAtom = atom(
 
                     if (decision.type === 'tool_call') {
                         toolsUsed = [decision.tool]
-                        set(pushAgentStepAtom, { type: 'function_call', message: `Executant ${decision.tool}`, details: { functionName: decision.tool } })
+
+                        const startMessage = TOOL_STATUS_MESSAGES[decision.tool] || `Executant la tool "${decision.tool}"...`
+
+                        set(pushAgentStepAtom, { 
+                            type: 'function_call', 
+                            message: startMessage, 
+                            details: { functionName: decision.tool } 
+                        })
                         console.log('[ToolRunner] Executing tool', decision.tool, decision.arguments)
 
                         let toolResult: FunctionCallResult
@@ -494,8 +511,6 @@ export const sendUserMessageAtom = atom(
                                 error: toolError?.message || 'Unknown tool execution error'
                             }
                         }
-
-                        set(pushAgentStepAtom, { type: 'function_call', message: `Tool ${decision.tool} completada`, details: { functionName: decision.tool, success: toolResult?.success } })
 
                         const followUpPrompt = buildToolResultResponsePrompt(finalPrompt, decision, toolResult)
                         const followUpResponse = await set(generateResponseAtom, selectedModel.id, followUpPrompt)
