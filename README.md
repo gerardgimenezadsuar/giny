@@ -11,10 +11,6 @@
 
 > Local-first chat with RAG, projects, and standalone search. No cloud required.
 
-![Ciencia de Dades](assets/branding/cienciadedades-cat.png)
-![Barcelona Supercomputing Center](assets/branding/bsc.png)
-![Projecte Aina](assets/branding/aina.png)
-
 <p align="center">
   <img src="assets/screenshots/home.png" alt="Giny Home" width="900">
 </p>
@@ -100,3 +96,11 @@ PRs and issues are welcome. Please include clear steps to reproduce and screensh
 ## License
 
 GPL-3.0. See `LICENSE`.
+
+---
+
+<p align="center">
+  <img src="assets/branding/cienciadedades-cat.png" alt="Ciencia de Dades" width="140" style="margin: 0 10px;">
+  <img src="assets/branding/bsc.png" alt="Barcelona Supercomputing Center" width="140" style="margin: 0 10px;">
+  <img src="assets/branding/aina.png" alt="Projecte Aina" width="120" style="margin: 0 10px;">
+</p>
