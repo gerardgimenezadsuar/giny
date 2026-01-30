@@ -1,15 +1,9 @@
-# giny
+<p align="center">
+  <img src="resources/icon.png" alt="giny icon" width="120">
+</p>
+<h1 align="center">giny — Local-first chat with a fast, local RAG indexer</h1>
 
-```
-  _____ _____ _   _ __   __
- |  __ \_   _| \ | |\ \ / /
- | |  \/ | | |  \| | \ V / 
- | | __  | | | . ` |  > <  
- | |_\ \_| |_| |\  | /  / 
-  \____/\___/\_| \_/ /_/ 
-```
-
-> Local-first chat with RAG, projects, and standalone search. No cloud required.
+> Private, local LLM workflows. No cloud required.
 
 <p align="center">
   <img src="assets/screenshots/home.png" alt="Giny Home" width="900">
