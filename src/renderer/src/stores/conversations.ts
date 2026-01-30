@@ -50,6 +50,20 @@ const TOOL_STATUS_MESSAGES: Record<string, string> = {
     fetch_url: 'Consultant la pàgina web indicada...'
 }
 
+const URL_REGEX = /(\bhttps?:\/\/\S+|\bwww\.\S+)/i
+const PATH_REGEX = /(^|\s)(~\/|\/|[A-Za-z]:\\)/i
+
+const shouldAttemptToolDecision = (message: string): boolean => {
+    const text = message || ''
+    if (URL_REGEX.test(text)) return true
+    if (/\b(docx|word document|word file|\.docx|save.*docx|save.*word|export.*docx|export.*word|create.*docx|create.*word)\b/i.test(text)) {
+        return true
+    }
+    const mentionsFiles = /\b(list|show|display|what|which)\b.*\b(files|folders|directory|contents)\b/i.test(text)
+    if (mentionsFiles && PATH_REGEX.test(text)) return true
+    return false
+}
+
 export const conversationsIndexAtom = atom<ConversationSummary[]>([])
 export const currentConversationAtom = atom<Conversation | null>(null)
 
@@ -473,48 +487,55 @@ export const sendUserMessageAtom = atom(
                         }
                     }
 
-                    const initialPrompt = buildInitialToolPrompt(finalPrompt)
-                    const decisionConfig: ModelConfig = {
-                        ...MODEL_DEFAULTS,
-                        temperature: 0,
-                        maxTokens: 256
-                    }
-                    const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, decisionConfig, {
-                        disableStreaming: true,
-                        responseFormat: buildToolDecisionResponseFormat()
-                    })
-                    const decision = resolveAssistantAction(decisionResponse)
-
                     let finalResponseText = ''
                     let toolsUsed: string[] | undefined
+                    const shouldUseTools = shouldAttemptToolDecision(messageContent)
 
-                    if (decision.type === 'tool_call') {
-                        toolsUsed = [decision.tool]
-
-                        const startMessage = TOOL_STATUS_MESSAGES[decision.tool] || `Executant la tool "${decision.tool}"...`
-
-                        set(pushAgentStepAtom, { 
-                            type: 'function_call', 
-                            message: startMessage, 
-                            details: { functionName: decision.tool } 
-                        })
-                        console.log('[ToolRunner] Executing tool', decision.tool, decision.arguments)
-
-                        let toolResult: FunctionCallResult
-                        try {
-                            const execution = await window.tools.execute(decision.tool, decision.arguments)
-                            toolResult = execution ?? { success: false, error: 'Tool returned no result' }
-                        } catch (toolError: any) {
-                            console.error('Tool execution error:', toolError)
-                            toolResult = {
-                                success: false,
-                                error: toolError?.message || 'Unknown tool execution error'
-                            }
+                    if (shouldUseTools) {
+                        const initialPrompt = buildInitialToolPrompt(finalPrompt)
+                        const decisionConfig: ModelConfig = {
+                            ...MODEL_DEFAULTS,
+                            temperature: 0,
+                            maxTokens: 256
                         }
+                        const decisionResponse = await set(generateResponseAtom, selectedModel.id, initialPrompt, decisionConfig, {
+                            disableStreaming: true,
+                            responseFormat: buildToolDecisionResponseFormat()
+                        })
+                        const decision = resolveAssistantAction(decisionResponse)
 
-                        const followUpPrompt = buildToolResultResponsePrompt(finalPrompt, decision, toolResult)
-                        const followUpResponse = await set(generateResponseAtom, selectedModel.id, followUpPrompt)
-                        finalResponseText = followUpResponse.text
+                        if (decision.type === 'tool_call') {
+                            toolsUsed = [decision.tool]
+
+                            const startMessage = TOOL_STATUS_MESSAGES[decision.tool] || `Executant la tool "${decision.tool}"...`
+
+                            set(pushAgentStepAtom, { 
+                                type: 'function_call', 
+                                message: startMessage, 
+                                details: { functionName: decision.tool } 
+                            })
+                            console.log('[ToolRunner] Executing tool', decision.tool, decision.arguments)
+
+                            let toolResult: FunctionCallResult
+                            try {
+                                const execution = await window.tools.execute(decision.tool, decision.arguments)
+                                toolResult = execution ?? { success: false, error: 'Tool returned no result' }
+                            } catch (toolError: any) {
+                                console.error('Tool execution error:', toolError)
+                                toolResult = {
+                                    success: false,
+                                    error: toolError?.message || 'Unknown tool execution error'
+                                }
+                            }
+
+                            const followUpPrompt = buildToolResultResponsePrompt(finalPrompt, decision, toolResult)
+                            const followUpResponse = await set(generateResponseAtom, selectedModel.id, followUpPrompt)
+                            finalResponseText = followUpResponse.text
+                        } else {
+                            const naturalPrompt = buildNaturalResponsePrompt(finalPrompt)
+                            const streamedResponse = await set(generateResponseAtom, selectedModel.id, naturalPrompt)
+                            finalResponseText = streamedResponse.text
+                        }
                     } else {
                         const naturalPrompt = buildNaturalResponsePrompt(finalPrompt)
                         const streamedResponse = await set(generateResponseAtom, selectedModel.id, naturalPrompt)

@@ -37,7 +37,7 @@ export const NoModelScreen = () => {
                             <span className="text-xs font-semibold uppercase tracking-wide text-blue-600 mb-2">Sense models instal·lats</span>
                             <h4 className="text-3xl font-semibold text-gray-900">Instal·la un model per començar a conversar</h4>
                             <p className="mt-3 text-base text-gray-600 leading-relaxed">
-                                L&apos;aplicació necessita almenys un model GGUF per generar respostes. Utilitza els models recomanats o enganxa un enllaç de Hugging Face.
+                                L&apos;aplicació necessita almenys un model per generar respostes. Utilitza els models recomanats o enganxa un enllaç avançat.
                             </p>
                         </div>
                         <div className="w-full max-w-sm">
@@ -72,7 +72,7 @@ export const NoModelScreen = () => {
                         </div>
                         <div className="flex items-start gap-3">
                             <span className="mt-1 h-2 w-2 rounded-full bg-blue-600" />
-                            <p>Si ja tens un fitxer .gguf o un enllaç de Hugging Face, utilitza el mode avançat per descarregar-lo al teu equip.</p>
+                            <p>Si ja tens un fitxer .gguf o un enllaç directe, utilitza el mode avançat per descarregar-lo al teu equip.</p>
                         </div>
                         <div className="flex items-start gap-3">
                             <span className="mt-1 h-2 w-2 rounded-full bg-blue-600" />

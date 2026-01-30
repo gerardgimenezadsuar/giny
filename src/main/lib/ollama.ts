@@ -78,7 +78,7 @@ export const pullOllamaModel = async (
         const response = await fetch(`${baseUrl}/api/pull`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: modelName, stream: true })
+            body: JSON.stringify({ model: modelName, stream: true })
         })
         
         if (!response.ok || !response.body) {
@@ -87,6 +87,7 @@ export const pullOllamaModel = async (
         
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
+        let sawSuccess = false
         
         while (true) {
             const { done, value } = await reader.read()
@@ -99,6 +100,9 @@ export const pullOllamaModel = async (
                     if (onProgress) {
                         onProgress(data.status, data.completed, data.total)
                     }
+                    if (data.status === 'success') {
+                        sawSuccess = true
+                    }
                     if (data.error) {
                         throw new Error(data.error)
                     }
@@ -107,8 +111,8 @@ export const pullOllamaModel = async (
                 }
             }
         }
-        
-        return true
+
+        return sawSuccess
     } catch (error) {
         console.error('Error pulling Ollama model:', error)
         return false
@@ -324,4 +328,3 @@ export const isOllamaModel = (modelId: string): boolean => {
 export const getOllamaModelName = (modelId: string): string => {
     return modelId.replace('ollama:', '')
 }
-

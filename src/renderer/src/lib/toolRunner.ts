@@ -101,6 +101,8 @@ const formatToolsForPrompt = (): string =>
 const PROMPT_HEADER = [
     'You are an efficient AI assistant that can optionally call structured tools.',
     'Decide to call a tool only when its description/usage clearly matches the user request and you have enough details to execute it.',
+    'Never call fetch_url unless the user provides a specific URL or explicitly asks you to open a specific webpage.',
+    'If you need a URL or path to use a tool, ask a follow-up question instead of guessing.',
     'If no tool is needed, respond normally.',
     'You must ONLY respond using strict minified JSON following one of these schemas:',
     `1) {"action":"respond","content":"final natural language answer"}`,
@@ -206,5 +208,4 @@ export const resolveAssistantAction = (
     }
     return parseAssistantAction(response.text)
 }
-
 
