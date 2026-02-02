@@ -81,6 +81,7 @@ yarn build:linux
 
 - Windows build
 - More model presets
+- Hybrid search: combine current BM25 with a lightweight embedding model
 - Additional document formats
 
 ## Contributing
